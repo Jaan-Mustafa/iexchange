@@ -8,16 +8,19 @@
     "enabled": true
   },
   "vars": {
-    "ENVIRONMENT": "development",
-    "WEB_ORIGIN": "http://localhost:3000"
+    "ENVIRONMENT": "production",
+    "WEB_ORIGIN": "https://iexchangehub.com"
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "iexchange-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d1de94f3-fcb4-4155-a8e9-79a0b59b6be1",
       "migrations_dir": "migrations"
     }
+  ],
+  "routes": [
+    { "pattern": "api.iexchangehub.com", "custom_domain": true }
   ],
   "r2_buckets": [
     {

@@ -10,7 +10,11 @@ const app = new Hono<AppEnv>();
 
 app.use("*", logger());
 app.use("*", (c, next) => {
-  const allowed = [c.env.WEB_ORIGIN, "http://localhost:3000"].filter(Boolean);
+  const allowed = [
+    c.env.WEB_ORIGIN,
+    "https://www.iexchangehub.com",
+    "http://localhost:3000",
+  ].filter(Boolean);
   return cors({
     origin: (origin) =>
       origin && allowed.includes(origin) ? origin : allowed[0],

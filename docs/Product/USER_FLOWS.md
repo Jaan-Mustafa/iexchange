@@ -145,7 +145,7 @@ flowchart LR
 - Closing the form → no data lost.
 
 **Security notes**
-- Passwords hashed with PBKDF2-SHA256, 210,000 iterations, per-user salt.
+- Passwords hashed with PBKDF2-SHA256, 100,000 iterations (Workers cap), per-user salt.
 - JWT secret via `JWT_SECRET` env / `wrangler secret put`. Never commit it.
 - Client token storage is localStorage for the scaffold; move to httpOnly cookie
   via a Next.js BFF before launch.

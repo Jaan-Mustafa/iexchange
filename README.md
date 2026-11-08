@@ -5,7 +5,7 @@ iPhones, MacBooks, iPads and accessories; buyers discover them through SEO and W
 
 Web-first, edge-hosted, low-cost MVP.
 
-**Preferred domain:** [IExchangeHub.com](https://iexchangehub.com) (see [ADR-007](docs/DECISIONS.md)).
+**Live:** [https://iexchangehub.com](https://iexchangehub.com) · API: [https://api.iexchangehub.com/health](https://api.iexchangehub.com/health) (see [ADR-007](docs/DECISIONS.md)).
 
 ## Stack
 
@@ -81,9 +81,26 @@ pnpm --filter @iexchange/api db:generate   # generate a migration after schema c
 > for local development (see `.dev.vars.example`) and via
 > `wrangler secret put JWT_SECRET` in production. Never commit the real secret.
 
+## Deploy
+
+Both apps run on Cloudflare Workers (paid plan recommended).
+
+```bash
+# API (workers + D1 + secrets)
+pnpm --filter @iexchange/api exec wrangler d1 migrations apply iexchange-db --remote
+pnpm --filter @iexchange/api exec wrangler deploy
+
+# Web (OpenNext)
+NEXT_PUBLIC_API_URL=https://api.iexchangehub.com pnpm --filter @iexchange/web run deploy
+```
+
+Production bindings live in each app's `wrangler.jsonc`; `JWT_SECRET` is a Worker
+secret (`wrangler secret put JWT_SECRET`), never a committed var.
+
 ## Status
 
-MVP scaffold running locally: D1 schema + seed, email/password auth with JWT,
-read/write listings API, home, search, listing detail, post-ad form, dealer
-storefront, and static flows. Next: email verification + password reset, R2 photo
-upload, admin moderation.
+Deployed on Cloudflare: `iexchangehub.com` (web) + `api.iexchangehub.com` (API),
+D1 schema applied, email/password auth with JWT working end-to-end.
+Built: listings API, home, search, listing detail, post-ad form, dealer storefront,
+static flows. Next: email verification + password reset, R2 photo upload,
+admin moderation, seed/demo listings for launch.

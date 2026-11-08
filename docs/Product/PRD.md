@@ -112,7 +112,7 @@ post-deal feedback.
 ## 7. Functional requirements
 
 ### 7.1 Accounts
-- Sign up / log in with email + password. Passwords are hashed with PBKDF2-SHA256 (210k iterations); sessions are JWTs (HS256, 7 days).
+- Sign up / log in with email + password. Passwords are hashed with PBKDF2-SHA256 (100k iterations, Workers cap); sessions are JWTs (HS256, 7 days).
 - Roles: `buyer` (default), `seller` (implied by posting), `dealer` (application +
   manual verification), `admin`.
 - One email = one account; banned accounts cannot re-register.

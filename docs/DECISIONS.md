@@ -5,7 +5,7 @@ Architecture Decision Records (ADRs). Newest first.
 ## ADR-007 — Preferred brand & domain: IExchangeHub.com
 
 **Date:** 2026-11-08
-**Status:** Accepted (preferred name; pending registrar purchase)
+**Status:** Accepted — purchased and live at https://iexchangehub.com (2026-11-08)
 
 **Decision:** The product's preferred brand and primary domain is
 **IExchangeHub.com**. Register **IExchangeHub.in** as a defensive/local domain and
@@ -47,8 +47,9 @@ development until credentials exist.
 
 **Decision:** Email + password authentication with JWT sessions.
 
-- Passwords hashed with **PBKDF2-SHA256**, 210,000 iterations, 16-byte random
-  salt, stored as `pbkdf2$<iterations>$<salt>$<hash>`.
+- Passwords hashed with **PBKDF2-SHA256**, **100,000 iterations** (Cloudflare
+  Workers Web Crypto rejects anything above 100k), 16-byte random salt, stored as
+  `pbkdf2$<iterations>$<salt>$<hash>`.
 - Sessions are **JWTs (HS256, 7-day expiry)** signed with `JWT_SECRET`.
 - The API accepts `Authorization: Bearer <token>` and also sets an httpOnly
   `iexchange_session` cookie for same-origin deployments.
