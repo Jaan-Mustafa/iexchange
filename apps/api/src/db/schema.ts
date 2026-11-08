@@ -1,0 +1,199 @@
+import { sql } from "drizzle-orm";
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+const now = sql`(unixepoch())`;
+
+export const users = sqliteTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    email: text("email"),
+    phone: text("phone"),
+    name: text("name"),
+    passwordHash: text("password_hash"),
+    role: text("role", { enum: ["buyer", "seller", "dealer", "admin"] })
+      .notNull()
+      .default("buyer"),
+    verifiedAt: integer("verified_at", { mode: "timestamp" }),
+    bannedAt: integer("banned_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    uniqueIndex("users_email_idx").on(table.email),
+    uniqueIndex("users_phone_idx").on(table.phone),
+  ],
+);
+
+export const dealers = sqliteTable(
+  "dealers",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    shopName: text("shop_name").notNull(),
+    address: text("address"),
+    city: text("city").notNull().default("Bangalore"),
+    area: text("area"),
+    verifiedAt: integer("verified_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [uniqueIndex("dealers_slug_idx").on(table.slug)],
+);
+
+export const listings = sqliteTable(
+  "listings",
+  {
+    id: text("id").primaryKey(),
+    sellerId: text("seller_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    category: text("category", {
+      enum: [
+        "iphones",
+        "macbooks",
+        "ipads",
+        "watches",
+        "airpods",
+        "accessories",
+      ],
+    }).notNull(),
+    model: text("model").notNull(),
+    storage: text("storage"),
+    color: text("color"),
+    condition: text("condition", {
+      enum: ["like_new", "excellent", "good", "fair"],
+    }).notNull(),
+    price: integer("price").notNull(),
+    description: text("description"),
+    city: text("city").notNull().default("Bangalore"),
+    area: text("area"),
+    lat: text("lat"),
+    lng: text("lng"),
+    batteryHealth: integer("battery_health"),
+    activationLockFree: integer("activation_lock_free", { mode: "boolean" }),
+    hasBill: integer("has_bill", { mode: "boolean" }),
+    hasWarranty: integer("has_warranty", { mode: "boolean" }),
+    status: text("status", {
+      enum: [
+        "draft",
+        "pending_review",
+        "active",
+        "sold",
+        "removed",
+        "rejected",
+        "expired",
+      ],
+    })
+      .notNull()
+      .default("pending_review"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    index("listings_status_idx").on(table.status),
+    index("listings_category_idx").on(table.category),
+    index("listings_city_idx").on(table.city),
+    index("listings_seller_idx").on(table.sellerId),
+    index("listings_price_idx").on(table.price),
+  ],
+);
+
+export const listingImages = sqliteTable(
+  "listing_images",
+  {
+    id: text("id").primaryKey(),
+    listingId: text("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    r2Key: text("r2_key").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [index("listing_images_listing_idx").on(table.listingId)],
+);
+
+export const favorites = sqliteTable(
+  "favorites",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listingId: text("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    uniqueIndex("favorites_user_listing_idx").on(
+      table.userId,
+      table.listingId,
+    ),
+  ],
+);
+
+export const reports = sqliteTable(
+  "reports",
+  {
+    id: text("id").primaryKey(),
+    listingId: text("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    reporterId: text("reporter_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    reason: text("reason", {
+      enum: [
+        "counterfeit",
+        "stolen_or_locked",
+        "wrong_category",
+        "spam",
+        "offensive",
+        "other",
+      ],
+    }).notNull(),
+    notes: text("notes"),
+    status: text("status", { enum: ["open", "resolved", "dismissed"] })
+      .notNull()
+      .default("open"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [index("reports_status_idx").on(table.status)],
+);
+
+export const contactEvents = sqliteTable(
+  "contact_events",
+  {
+    id: text("id").primaryKey(),
+    listingId: text("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    channel: text("channel", { enum: ["whatsapp", "call"] }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [index("contact_events_listing_idx").on(table.listingId)],
+);

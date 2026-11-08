@@ -1,0 +1,60 @@
+export type Listing = {
+  id: string;
+  sellerId: string;
+  title: string;
+  category: string;
+  model: string;
+  storage: string | null;
+  color: string | null;
+  condition: "like_new" | "excellent" | "good" | "fair";
+  price: number;
+  description: string | null;
+  city: string;
+  area: string | null;
+  batteryHealth: number | null;
+  activationLockFree: boolean | null;
+  hasBill: boolean | null;
+  hasWarranty: boolean | null;
+  status: string;
+  createdAt: number | null;
+  updatedAt: number | null;
+  images: string[];
+};
+
+export type Seller = {
+  id: string;
+  name: string | null;
+  phone: string;
+  role: string;
+  verifiedAt: number | null;
+  dealer: { slug: string; shopName: string } | null;
+};
+
+export type ListingDetail = Listing & {
+  seller: Seller | null;
+};
+
+export type ListingsResponse = {
+  items: Listing[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+};
+
+export type DealerProfile = {
+  id: string;
+  slug: string;
+  shopName: string;
+  address: string | null;
+  city: string;
+  area: string | null;
+  verifiedAt: number | null;
+  userId: string;
+  userName: string | null;
+};
+
+export type DealerResponse = {
+  dealer: DealerProfile;
+  items: Listing[];
+};
