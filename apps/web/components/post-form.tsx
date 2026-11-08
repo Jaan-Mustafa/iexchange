@@ -251,7 +251,7 @@ export function PostForm() {
 
   if (token === null) {
     return (
-      <div className="rounded-card border border-border p-8 text-center">
+      <div className="rounded-[24px] bg-surface p-8 text-center">
         <p className="text-base font-medium">Sign in to post a listing</p>
         <p className="mt-1 text-sm text-muted-foreground">
           You need an account to publish and manage your listings.
@@ -265,7 +265,7 @@ export function PostForm() {
 
   if (success) {
     return (
-      <div className="rounded-card border border-border p-8 text-center">
+      <div className="rounded-[24px] bg-surface p-8 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
         <h2 className="mt-3 text-lg font-semibold">
           Listing submitted for review
@@ -297,14 +297,14 @@ export function PostForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      <section className="space-y-3 rounded-card border border-border p-4">
+      <section className="space-y-3 rounded-[18px] bg-surface p-5 sm:p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Photos</h2>
-          <span className="text-xs text-muted-foreground">
+          <h2 className="text-[17px] font-semibold">Photos</h2>
+          <span className="text-[12px] text-muted-foreground">
             {photos.length}/{MAX_LISTING_IMAGES}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           First photo is the cover. JPEG, PNG or WebP up to 5 MB each. Location
           data is removed automatically.
         </p>
@@ -339,7 +339,7 @@ export function PostForm() {
           ))}
 
           {photos.length < MAX_LISTING_IMAGES && (
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-xs text-muted-foreground transition-colors hover:border-brand hover:text-foreground">
+            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-[12px] text-muted-foreground transition-colors hover:border-brand hover:text-foreground">
               <ImagePlus className="h-5 w-5" />
               Add
               <input
@@ -358,7 +358,7 @@ export function PostForm() {
         </div>
 
         {draftId && uploadedCount < photos.length && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             Upload paused after {uploadedCount} of {photos.length}. Submit again
             to resume.
           </p>
@@ -367,7 +367,7 @@ export function PostForm() {
 
       <ListingFields value={form} onChange={update} />
 
-      <div className="rounded-lg bg-warning-soft px-4 py-3 text-xs text-warning">
+      <div className="text-[13px] leading-relaxed text-muted-foreground">
         New listings are reviewed by a human before appearing in search. You
         can resubmit with changes if a listing is rejected.
       </div>

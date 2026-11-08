@@ -1,77 +1,115 @@
 import Link from "next/link";
-import { ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { CategoryGrid } from "@/components/category-grid";
 import { ListingGrid } from "@/components/listing-card";
 import { PageShell } from "@/components/page-shell";
 import { TrustBanner } from "@/components/trust-banner";
 import { getListings } from "@/lib/api";
+import { formatPrice } from "@/lib/utils";
 
 export const revalidate = 30;
 
 export default async function HomePage() {
   const { items } = await getListings({ limit: 8 });
+  const featured = items.find((listing) => listing.images.length > 0);
 
   return (
-    <PageShell className="space-y-10">
-      <section className="rounded-card border border-border bg-surface p-6 sm:p-10">
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
-          <Sparkles className="h-3.5 w-3.5 text-brand" />
-          Bangalore&apos;s Apple-only marketplace
-        </p>
-        <h1 className="mt-4 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">
-          Buy and sell used Apple products, without the guesswork.
-        </h1>
-        <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-          Every listing shows condition, battery health and Activation Lock
-          status. Verified dealers and individuals, right in your neighbourhood.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/listings"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:bg-brand/90"
-          >
-            Browse listings
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/post"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-surface-strong/60"
-          >
-            Sell your device
-          </Link>
-        </div>
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-success" />
-            Verified sellers
-          </span>
-          <span>Battery health on every listing</span>
-          <span>Activation Lock checked</span>
+    <PageShell className="space-y-16 sm:space-y-20 lg:space-y-24">
+      <section className="overflow-hidden rounded-[28px] bg-[#0b0b0c] text-white">
+        <div className="grid grid-cols-1 min-w-0 gap-10 p-6 sm:p-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:p-14">
+          <div className="min-w-0">
+            <p className="text-[13px] text-white/55">
+              Bangalore · used Apple, checked
+            </p>
+            <h1 className="display-type mt-5 max-w-xl">
+              The good kind of upgrade.
+            </h1>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/65">
+              iPhones, MacBooks, iPads and more from people and dealers around
+              the city — with condition, battery health and lock status up
+              front.
+            </p>
+
+            <form
+              action="/listings"
+              className="mt-8 flex max-w-md items-center gap-2 rounded-full bg-white p-1 pl-4"
+            >
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input
+                name="q"
+                type="search"
+                placeholder="Search iPhone, MacBook, AirPods"
+                className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+              />
+              <button
+                type="submit"
+                className="h-9 shrink-0 rounded-full bg-foreground px-4 text-[13px] font-medium text-white transition-colors hover:bg-foreground/90"
+              >
+                Search
+              </button>
+            </form>
+
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-white/50">
+              <span>Reviewed listings</span>
+              <span>Masked contact</span>
+              <span>Bangalore only</span>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            {featured ? (
+              <Link href={`/listings/${featured.id}`} className="group block">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-white/5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={featured.images[0].url}
+                    alt={featured.title}
+                    className="h-full w-full max-w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                  />
+                </div>
+                <div className="mt-4 flex items-baseline justify-between gap-4 text-[13px] text-white/60">
+                  <span className="truncate">{featured.title}</span>
+                  <span className="tnum shrink-0 text-white/85">
+                    {formatPrice(featured.price)}
+                  </span>
+                </div>
+              </Link>
+            ) : (
+              <div className="flex aspect-[4/3] items-end rounded-[22px] bg-white/[0.04] p-8">
+                <p className="display-type text-white/15">
+                  iPhone.
+                  <br />
+                  MacBook.
+                  <br />
+                  iPad.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       <CategoryGrid />
 
-      <TrustBanner />
-
-      <section className="space-y-4">
+      <section>
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Fresh recommendations</h2>
-            <p className="text-sm text-muted-foreground">
-              Newly listed Apple devices in Bangalore
+            <h2 className="h2-type">Latest in Bangalore</h2>
+            <p className="mt-1.5 text-[14px] text-muted-foreground">
+              Newly listed Apple devices, reviewed before they appear.
             </p>
           </div>
           <Link
             href="/listings"
-            className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
+            className="shrink-0 text-[13px] font-medium text-brand transition-colors hover:text-brand-hover"
           >
-            View all
-            <ChevronRight className="h-4 w-4" />
+            See all
           </Link>
         </div>
-        <ListingGrid listings={items} />
+        <ListingGrid listings={items} className="mt-8" />
       </section>
+
+      <TrustBanner />
     </PageShell>
   );
 }

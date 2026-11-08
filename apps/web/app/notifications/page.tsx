@@ -9,8 +9,8 @@ export default function NotificationsPage() {
   return (
     <PageShell>
       <div className="mb-6 space-y-1">
-        <h1 className="text-2xl font-semibold">Notifications</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="h1-type">Notifications</h1>
+        <p className="text-[15px] text-muted-foreground">
           Listing approvals, expiry reminders and report updates.
         </p>
       </div>

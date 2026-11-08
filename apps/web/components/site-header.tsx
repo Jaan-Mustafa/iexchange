@@ -1,79 +1,54 @@
 import Link from "next/link";
-import {
-  Bell,
-  Heart,
-  MapPin,
-  MessageCircle,
-  Plus,
-  Search,
-} from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { AuthMenu } from "@/components/auth-menu";
 import { Button } from "@/components/ui/button";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 lg:px-6">
+    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-4 px-5 lg:px-8">
         <Link
           href="/"
-          className="shrink-0 text-lg font-bold tracking-tight"
+          className="shrink-0 text-[17px] font-semibold tracking-[-0.02em]"
           aria-label="IExchange home"
         >
-          I<span className="text-brand">Exchange</span>
+          IExchange
         </Link>
 
-        <button
-          type="button"
-          className="hidden shrink-0 items-center gap-1 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-surface sm:flex"
-        >
-          <MapPin className="h-4 w-4" />
+        <span className="hidden shrink-0 items-center gap-1 text-[13px] text-muted-foreground lg:flex">
+          <MapPin className="h-3.5 w-3.5" />
           Bangalore
-        </button>
+        </span>
+
+        <Link
+          href="/listings"
+          aria-label="Search listings"
+          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface sm:hidden"
+        >
+          <Search className="h-4 w-4" />
+        </Link>
 
         <form
           action="/listings"
-          className="flex min-w-0 flex-1 items-center gap-2"
+          className="ml-auto hidden min-w-0 max-w-md flex-1 items-center sm:flex"
         >
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               name="q"
               type="search"
-              placeholder="Search iPhone 15, MacBook Air, AirPods…"
-              className="h-10 w-full rounded-lg border border-border bg-surface pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:bg-background"
+              placeholder="Search iPhone, MacBook, AirPods"
+              className="h-9 w-full rounded-full bg-surface pl-10 pr-4 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:bg-surface-strong/70"
             />
           </div>
-          <Button
-            type="submit"
-            size="icon"
-            className="hidden sm:inline-flex"
-            aria-label="Search"
-          >
-            <Search className="h-4 w-4" />
-          </Button>
         </form>
 
         <nav className="flex shrink-0 items-center gap-1">
-          <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
-            <Link href="/wishlist" aria-label="Wishlist">
-              <Heart className="h-5 w-5" />
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
-            <Link href="/inbox" aria-label="Inbox">
-              <MessageCircle className="h-5 w-5" />
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
-            <Link href="/notifications" aria-label="Notifications">
-              <Bell className="h-5 w-5" />
-            </Link>
-          </Button>
           <AuthMenu />
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="h-9 px-4 text-[13px]">
             <Link href="/post">
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Post Ad</span>
+              <span className="hidden sm:inline">Post an ad</span>
+              <span className="sm:hidden">Sell</span>
             </Link>
           </Button>
         </nav>

@@ -309,7 +309,7 @@ export function ListingEditor({ listingId }: { listingId: string }) {
 
   if (status === "loading") {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 text-[14px] text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading listing…
       </div>
     );
@@ -317,9 +317,9 @@ export function ListingEditor({ listingId }: { listingId: string }) {
 
   if (status === "missing" || !listing || !form) {
     return (
-      <div className="rounded-card border border-border p-8 text-center">
+      <div className="rounded-[24px] bg-surface p-8 text-center">
         <p className="font-medium">Listing not found</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-[14px] text-muted-foreground">
           {error ?? "You may not have access to this listing."}
         </p>
         <Button asChild variant="outline" className="mt-4">
@@ -331,9 +331,9 @@ export function ListingEditor({ listingId }: { listingId: string }) {
 
   if (!EDITABLE.includes(listing.status)) {
     return (
-      <div className="rounded-card border border-border p-8 text-center">
+      <div className="rounded-[24px] bg-surface p-8 text-center">
         <p className="font-medium">This listing can’t be edited</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-[14px] text-muted-foreground">
           Listings that are live can only be marked sold or removed.
         </p>
         <Button asChild variant="outline" className="mt-4">
@@ -360,8 +360,8 @@ export function ListingEditor({ listingId }: { listingId: string }) {
       </div>
 
       <header>
-        <h1 className="text-xl font-semibold">Edit listing</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="h1-type">Edit listing</h1>
+        <p className="text-[14px] text-muted-foreground">
           Changes to a listing in review are re-checked before it goes live.
         </p>
       </header>
@@ -373,9 +373,9 @@ export function ListingEditor({ listingId }: { listingId: string }) {
         </p>
       )}
 
-      <section className="space-y-3 rounded-card border border-border p-4">
+      <section className="space-y-3 rounded-[18px] bg-surface p-5 sm:p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Photos</h2>
+          <h2 className="text-[17px] font-semibold">Photos</h2>
           <span className="text-xs text-muted-foreground">
             {images.length}/{MAX_LISTING_IMAGES}
           </span>

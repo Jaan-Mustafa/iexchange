@@ -103,7 +103,7 @@ export function SellerListings() {
 
   if (!ready || loading) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 text-[14px] text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading your listings…
       </div>
     );
@@ -113,8 +113,8 @@ export function SellerListings() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">My listings</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="h1-type">My listings</h1>
+          <p className="text-[14px] text-muted-foreground">
             Manage status, photos and edits. Rejected listings can be fixed and
             resubmitted.
           </p>
@@ -139,9 +139,9 @@ export function SellerListings() {
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-card border border-border p-8 text-center">
+        <div className="rounded-[24px] bg-surface p-8 text-center">
           <p className="font-medium">No listings yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-[14px] text-muted-foreground">
             Post your first device to start receiving buyer enquiries.
           </p>
           <Button asChild className="mt-4">
@@ -149,7 +149,7 @@ export function SellerListings() {
           </Button>
         </div>
       ) : (
-        <ul className="divide-y divide-border rounded-card border border-border">
+        <ul className="divide-y divide-border rounded-[18px] bg-surface">
           {items.map((listing) => (
             <li key={listing.id} className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -174,7 +174,7 @@ export function SellerListings() {
                       <p className="truncate font-medium">{listing.title}</p>
                       <ListingStatusBadge status={listing.status} />
                     </div>
-                    <p className="truncate text-sm text-muted-foreground">
+                    <p className="truncate text-[14px] text-muted-foreground">
                       {formatPrice(listing.price)} ·{" "}
                       {listing.area ?? listing.city}
                       {listing.updatedAt

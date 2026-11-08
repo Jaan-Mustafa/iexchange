@@ -107,11 +107,11 @@ export function ReportListing({ listingId }: { listingId: string }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="report-title"
-            className="w-full max-w-md rounded-card border border-border bg-background p-5 shadow-lg"
+            className="w-full max-w-md rounded-[24px] border border-border/70 bg-background p-6 shadow-xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="report-title" className="text-base font-semibold">
+                <h2 id="report-title" className="text-[19px] font-semibold">
                   Report this listing
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -147,7 +147,7 @@ export function ReportListing({ listingId }: { listingId: string }) {
                   {REPORT_REASONS.map((value) => (
                     <label
                       key={value}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
+                      className="flex cursor-pointer items-center gap-2 rounded-[12px] bg-surface px-3.5 py-2.5 text-[14px] hover:bg-surface-strong/60 has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
                     >
                       <input
                         type="radio"
@@ -171,7 +171,7 @@ export function ReportListing({ listingId }: { listingId: string }) {
                     rows={3}
                     maxLength={1000}
                     placeholder="Anything else we should know?"
-                    className="w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-brand"
+                    className="w-full rounded-xl border border-border bg-background p-3.5 text-[15px] outline-none focus:border-brand"
                   />
                 </label>
 

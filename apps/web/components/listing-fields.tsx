@@ -3,7 +3,7 @@
 import { CATEGORIES, CONDITIONS } from "@iexchange/shared";
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand";
+  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-[15px] outline-none transition-colors focus:border-brand";
 
 export type ListingFieldsValue = {
   title: string;
@@ -33,8 +33,8 @@ export function ListingFields({
 }) {
   return (
     <>
-      <section className="space-y-4 rounded-card border border-border p-4">
-        <h2 className="text-sm font-semibold">Device details</h2>
+      <section className="space-y-4 rounded-[18px] bg-surface p-5 sm:p-6">
+        <h2 className="text-[17px] font-semibold">Device details</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-sm">
             <span className="text-muted-foreground">Title</span>
@@ -133,7 +133,7 @@ export function ListingFields({
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Description</span>
           <textarea
-            className="min-h-24 w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-brand"
+            className="min-h-28 w-full rounded-xl border border-border bg-background p-3.5 text-[15px] outline-none transition-colors focus:border-brand"
             value={value.description}
             onChange={(event) => onChange("description", event.target.value)}
             placeholder="Condition details, accessories included, reason for selling…"
@@ -141,8 +141,8 @@ export function ListingFields({
         </label>
       </section>
 
-      <section className="space-y-4 rounded-card border border-border p-4">
-        <h2 className="text-sm font-semibold">Location & trust</h2>
+      <section className="space-y-4 rounded-[18px] bg-surface p-5 sm:p-6">
+        <h2 className="text-[17px] font-semibold">Location & trust</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-sm">
             <span className="text-muted-foreground">Area</span>

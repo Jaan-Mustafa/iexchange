@@ -23,8 +23,8 @@ export default function SafetyPage() {
           <ShieldCheck className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="text-2xl font-semibold">Safety tips</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="h1-type">Safety tips</h1>
+          <p className="text-[15px] text-muted-foreground">
             Buying or selling a used Apple device safely.
           </p>
         </div>
@@ -33,7 +33,7 @@ export default function SafetyPage() {
         {TIPS.map((tip, index) => (
           <li
             key={tip}
-            className="flex gap-3 rounded-card border border-border p-4 text-sm"
+            className="flex gap-4 border-b border-border/70 py-4 text-[15px] leading-relaxed"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold">
               {index + 1}

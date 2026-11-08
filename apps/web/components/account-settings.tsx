@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { API_URL, fetchMe, getToken } from "@/lib/auth";
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand";
+  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-[15px] outline-none transition-colors focus:border-brand";
 
 export function AccountSettings() {
   const router = useRouter();
@@ -101,7 +101,7 @@ export function AccountSettings() {
 
   if (state === "loading") {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 text-[14px] text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading…
       </div>
     );
@@ -111,8 +111,8 @@ export function AccountSettings() {
     <div className="mx-auto max-w-lg space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Account settings</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="h2-type">Account settings</h1>
+          <p className="text-[14px] text-muted-foreground">
             Signed in as {email ?? "your account"}.
           </p>
         </div>
@@ -122,7 +122,7 @@ export function AccountSettings() {
       </header>
 
       <form onSubmit={onSubmit} className="space-y-4">
-        <section className="space-y-4 rounded-card border border-border p-4">
+        <section className="space-y-4 rounded-[18px] bg-surface p-5 sm:p-6">
           <label className="block space-y-1 text-sm">
             <span className="text-muted-foreground">Name</span>
             <input
@@ -156,7 +156,7 @@ export function AccountSettings() {
             </span>
           </label>
 
-          <label className="flex items-start gap-2 rounded-lg bg-surface p-3 text-sm">
+          <label className="flex items-start gap-2 rounded-[14px] bg-background p-4 text-[14px]">
             <input
               type="checkbox"
               className="mt-0.5"

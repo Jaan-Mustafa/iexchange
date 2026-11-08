@@ -40,10 +40,10 @@ export function AuthMenu() {
 
   if (!user) {
     return (
-      <Button asChild variant="ghost" size="sm">
+      <Button asChild variant="ghost" size="sm" className="h-9">
         <Link href="/login">
           <User className="h-4 w-4" />
-          Sign in
+          <span className="hidden sm:inline">Sign in</span>
         </Link>
       </Button>
     );
@@ -51,10 +51,10 @@ export function AuthMenu() {
 
   return (
     <div className="flex items-center gap-1">
-      <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">
+      <span className="hidden max-w-28 truncate text-[13px] font-medium sm:inline">
         {user.name ?? user.email}
       </span>
-      <Button asChild variant="ghost" size="icon">
+      <Button asChild variant="ghost" size="icon" className="h-9 w-9">
         <Link href="/account" aria-label="Account settings">
           <Settings className="h-4 w-4" />
         </Link>
@@ -62,6 +62,7 @@ export function AuthMenu() {
       <Button
         variant="ghost"
         size="icon"
+        className="h-9 w-9"
         aria-label="Sign out"
         onClick={async () => {
           await logout();

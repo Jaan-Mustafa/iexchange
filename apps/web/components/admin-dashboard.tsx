@@ -284,7 +284,7 @@ export function AdminDashboard() {
 
   if (state === "denied") {
     return (
-      <div className="rounded-card border border-border p-8 text-center">
+      <div className="rounded-[14px] border border-border/70 p-8 text-center">
         <p className="text-lg font-medium">Admins only</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Your account does not have access to the moderation portal.
@@ -300,7 +300,7 @@ export function AdminDashboard() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Moderation</h1>
+          <h1 className="text-[24px] font-semibold tracking-[-0.01em]">Moderation</h1>
           <p className="text-sm text-muted-foreground">
             Review listings and reports before they reach buyers.
           </p>
@@ -328,7 +328,7 @@ export function AdminDashboard() {
             className={cn(
               "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
               tab === item.key
-                ? "bg-brand text-brand-foreground"
+                ? "bg-foreground text-white"
                 : "text-muted-foreground hover:bg-surface",
             )}
           >
@@ -443,14 +443,14 @@ function ListingsList({
 }) {
   if (listings.length === 0) {
     return (
-      <p className="rounded-card border border-border p-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-[14px] border border-border/70 p-8 text-center text-sm text-muted-foreground">
         Nothing here right now.
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-border rounded-card border border-border">
+    <ul className="divide-y divide-border rounded-[14px] border border-border/70">
       {listings.map((listing) => (
         <li key={listing.id} className="p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -580,14 +580,14 @@ function ReportsList({
 }) {
   if (reports.length === 0) {
     return (
-      <p className="rounded-card border border-border p-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-[14px] border border-border/70 p-8 text-center text-sm text-muted-foreground">
         No open reports.
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-border rounded-card border border-border">
+    <ul className="divide-y divide-border rounded-[14px] border border-border/70">
       {reports.map((report) => (
         <li
           key={report.id}
@@ -663,11 +663,11 @@ function UsersList({
       </form>
 
       {users.length === 0 ? (
-        <p className="rounded-card border border-border p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded-[14px] border border-border/70 p-8 text-center text-sm text-muted-foreground">
           No users found.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-card border border-border">
+        <ul className="divide-y divide-border rounded-[14px] border border-border/70">
           {users.map((user) => (
             <li
               key={user.id}

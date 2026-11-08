@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  BatteryFull,
-  CalendarDays,
-  Lock,
-  MapPin,
-  ShieldCheck,
-  Store,
-} from "lucide-react";
+import { CalendarDays, MapPin, Store } from "lucide-react";
 import { CONDITION_LABELS } from "@iexchange/shared";
 import { ContactActions } from "@/components/contact-actions";
 import { ListingGallery } from "@/components/listing-gallery";
-import { ReportListing } from "@/components/report-listing";
 import { PageShell } from "@/components/page-shell";
+import { ReportListing } from "@/components/report-listing";
 import { Badge } from "@/components/ui/badge";
 import { getListing } from "@/lib/api";
 import { formatPrice, timeAgo } from "@/lib/utils";
@@ -79,181 +72,148 @@ export default async function ListingPage({ params }: { params: Params }) {
   ].filter((spec) => spec.value);
 
   return (
-    <PageShell className="space-y-5">
-      <nav className="text-xs text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-foreground">
+    <PageShell className="space-y-8">
+      <nav
+        className="text-[12px] text-muted-foreground"
+        aria-label="Breadcrumb"
+      >
+        <Link href="/" className="transition-colors hover:text-foreground">
           Home
         </Link>
         <span className="mx-1.5">/</span>
-        <Link href="/listings" className="hover:text-foreground">
+        <Link
+          href="/listings"
+          className="transition-colors hover:text-foreground"
+        >
           Listings
         </Link>
         <span className="mx-1.5">/</span>
         <span className="line-clamp-1 inline">{listing.title}</span>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
+      <div>
+        <h1 className="h1-type max-w-4xl">{listing.title}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5" />
+            {listing.area ?? listing.city}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-3.5 w-3.5" />
+            {timeAgo(listing.createdAt)}
+          </span>
+          <span className="tnum">Ad {listing.id.slice(-8)}</span>
+        </div>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_370px] lg:items-start lg:gap-12">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           {listing.images.length > 0 ? (
             <ListingGallery images={listing.images} title={listing.title}>
-            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-              <Badge variant="verified">
-                <ShieldCheck className="h-3 w-3" />
-                Verified
-              </Badge>
-              {listing.batteryHealth !== null && (
-                <Badge variant="success">
-                  <BatteryFull className="h-3 w-3" />
-                  Battery {listing.batteryHealth}%
-                </Badge>
-              )}
-              {listing.activationLockFree && (
-                <Badge variant="success">
-                  <Lock className="h-3 w-3" />
-                  Unlocked
-                </Badge>
-              )}
-            </div>
+              <div className="absolute left-4 top-4">
+                <Badge variant="outline">{condition}</Badge>
+              </div>
             </ListingGallery>
           ) : (
-            <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-border bg-surface">
-              <div className="flex h-full w-full items-center justify-center">
-                <div className="text-center">
-                  <Store className="mx-auto h-12 w-12 text-muted-foreground/25" />
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    No photos yet
-                  </p>
-                </div>
-              </div>
-            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-              <Badge variant="verified">
-                <ShieldCheck className="h-3 w-3" />
-                Verified
-              </Badge>
-              {listing.batteryHealth !== null && (
-                <Badge variant="success">
-                  <BatteryFull className="h-3 w-3" />
-                  Battery {listing.batteryHealth}%
-                </Badge>
-              )}
-              {listing.activationLockFree && (
-                <Badge variant="success">
-                  <Lock className="h-3 w-3" />
-                  Unlocked
-                </Badge>
-              )}
-            </div>
+            <div className="flex aspect-[4/3] items-end rounded-[24px] bg-surface p-6">
+              <p className="text-[15px] text-muted-foreground">
+                No photos yet · {listing.model}
+              </p>
             </div>
           )}
-
-          <div className="space-y-4">
-            <div>
-              <h1 className="text-2xl font-semibold">{listing.title}</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-4 w-4" />
-                  {listing.area ?? listing.city}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays className="h-4 w-4" />
-                  Posted {timeAgo(listing.createdAt)}
-                </span>
-                <span className="tnum">Ad ID {listing.id.slice(-8)}</span>
-              </div>
-            </div>
-
-            <div className="rounded-card border border-border">
-              <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">
-                Overview
-              </h2>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 sm:grid-cols-4">
-                {specs.map((spec) => (
-                  <div key={spec.label}>
-                    <dt className="text-xs text-muted-foreground">
-                      {spec.label}
-                    </dt>
-                    <dd className="mt-0.5 text-sm font-medium">
-                      {spec.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            {listing.description && (
-              <div className="rounded-card border border-border">
-                <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">
-                  Description
-                </h2>
-                <p className="whitespace-pre-line p-4 text-sm leading-relaxed text-muted-foreground">
-                  {listing.description}
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <ReportListing listingId={listing.id} />
-              <span aria-hidden="true">·</span>
-              <span>Never pay in advance. Inspect the device before paying.</span>
-            </div>
-          </div>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-card border border-border p-4">
-            <p className="tnum text-3xl font-semibold">
+        <aside className="space-y-7 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <div>
+            <p className="tnum text-[32px] font-semibold tracking-[-0.02em]">
               {formatPrice(listing.price)}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-[13px] text-muted-foreground">
               {condition} · {listing.area ?? listing.city}
             </p>
-
-            <div className="mt-4">
-              <ContactActions
-                listingId={listing.id}
-                phoneVisible={phoneVisible}
-                phoneMasked={listing.seller?.phoneMasked ?? null}
-                title={listing.title}
-                price={listing.price}
-                disabledReason={
-                  contactable
-                    ? undefined
-                    : "Contact is unavailable for this listing."
-                }
-              />
-            </div>
           </div>
 
-          <div className="rounded-card border border-border p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Seller
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-sm font-semibold">
+          <ContactActions
+            listingId={listing.id}
+            phoneVisible={phoneVisible}
+            phoneMasked={listing.seller?.phoneMasked ?? null}
+            title={listing.title}
+            price={listing.price}
+            disabledReason={
+              contactable
+                ? undefined
+                : "Contact is unavailable for this listing."
+            }
+          />
+
+          <div className="border-t border-border/70 pt-7">
+            <p className="text-[12px] text-muted-foreground">Seller</p>
+            <div className="mt-3 flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-semibold">
                 {sellerName.slice(0, 1).toUpperCase()}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{sellerName}</p>
-                <p className="text-xs text-muted-foreground">
-                  {listing.seller?.dealer ? "Verified dealer" : "Individual seller"}
+                <p className="truncate text-[15px] font-medium">{sellerName}</p>
+                <p className="text-[12px] text-muted-foreground">
+                  {listing.seller?.dealer ? "Dealer" : "Individual seller"}
+                  {listing.seller?.verifiedAt ? " · Verified" : ""}
                 </p>
               </div>
             </div>
             {listing.seller?.dealer && (
               <Link
                 href={`/dealers/${listing.seller.dealer.slug}`}
-                className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+                className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand transition-colors hover:text-brand-hover"
               >
                 <Store className="h-3.5 w-3.5" />
-                Visit {listing.seller.dealer.shopName}
+                {listing.seller.dealer.shopName}
               </Link>
             )}
-            <div className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs text-muted-foreground">
-              Meet in a public place and verify Activation Lock and battery
-              health in person.
-            </div>
           </div>
+
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            Meet in a public place. Check Activation Lock and battery health in
+            person before paying.
+          </p>
         </aside>
+
+        <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-2">
+          <section>
+            <h2 className="text-[20px] font-semibold tracking-[-0.01em]">
+              Details
+            </h2>
+            <dl className="mt-4 grid grid-cols-2 gap-x-8 sm:grid-cols-3">
+              {specs.map((spec) => (
+                <div
+                  key={spec.label}
+                  className="border-b border-border/70 py-3"
+                >
+                  <dt className="text-[12px] text-muted-foreground">
+                    {spec.label}
+                  </dt>
+                  <dd className="mt-0.5 text-[15px]">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {listing.description && (
+            <section>
+              <h2 className="text-[20px] font-semibold tracking-[-0.01em]">
+                Description
+              </h2>
+              <p className="mt-3 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">
+                {listing.description}
+              </p>
+            </section>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-5 text-[12px] text-muted-foreground">
+            <ReportListing listingId={listing.id} />
+            <span aria-hidden="true">·</span>
+            <span>Never pay in advance. Inspect the device before paying.</span>
+          </div>
+        </div>
       </div>
     </PageShell>
   );

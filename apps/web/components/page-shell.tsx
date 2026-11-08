@@ -14,7 +14,7 @@ export function PageShell({
       <SiteHeader />
       <main
         className={cn(
-          "mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6",
+          "mx-auto w-full max-w-[1200px] flex-1 px-5 py-8 lg:px-8 lg:py-10",
           className,
         )}
       >

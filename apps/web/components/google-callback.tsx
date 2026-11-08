@@ -44,9 +44,9 @@ export function GoogleCallback() {
 
   if (failed) {
     return (
-      <div className="rounded-card border border-border p-8 text-center">
+      <div className="rounded-[24px] bg-surface p-8 text-center">
         <p className="font-medium">Google sign-in failed</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-[14px] text-muted-foreground">
           The sign-in link expired or was cancelled. Please try again.
         </p>
         <Button asChild className="mt-4">
@@ -57,7 +57,7 @@ export function GoogleCallback() {
   }
 
   return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+    <div className="flex items-center gap-2 text-[14px] text-muted-foreground">
       <Loader2 className="h-4 w-4 animate-spin" />
       Signing you in…
     </div>

@@ -1,105 +1,68 @@
 import Link from "next/link";
-import {
-  BatteryFull,
-  Cable,
-  Headphones,
-  Heart,
-  Laptop,
-  MapPin,
-  ShieldCheck,
-  Smartphone,
-  Tablet,
-  Watch,
-  type LucideIcon,
-} from "lucide-react";
+import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CONDITION_LABELS } from "@iexchange/shared";
 import { cn, formatPrice, timeAgo } from "@/lib/utils";
 import type { Listing } from "@/lib/types";
 
-const ICONS: Record<string, LucideIcon> = {
-  iphones: Smartphone,
-  macbooks: Laptop,
-  ipads: Tablet,
-  watches: Watch,
-  airpods: Headphones,
-  accessories: Cable,
-};
-
 export function ListingCard({ listing }: { listing: Listing }) {
-  const Icon = ICONS[listing.category] ?? Smartphone;
-  const condition =
-    CONDITION_LABELS[listing.condition] ?? listing.condition;
+  const condition = CONDITION_LABELS[listing.condition] ?? listing.condition;
+  const meta = [
+    listing.area ?? listing.city,
+    listing.storage,
+    listing.batteryHealth !== null ? `${listing.batteryHealth}% battery` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Link
       href={`/listings/${listing.id}`}
-      className="group block overflow-hidden rounded-card border border-border bg-background transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      className="group block focus-visible:outline-none"
     >
-      <div className="relative aspect-[4/3] bg-surface">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-surface">
         {listing.images[0] ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={listing.images[0].thumbUrl}
             alt={`${listing.title} – photo 1`}
-            className="h-full w-full object-cover"
             loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.015]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <Icon className="h-12 w-12 text-muted-foreground/30" />
+          <div className="flex h-full w-full items-end p-5">
+            <span className="text-[15px] font-medium text-muted-foreground/60">
+              {listing.model}
+            </span>
           </div>
         )}
-        <div className="absolute left-2 top-2 flex flex-wrap gap-1">
+
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <Badge variant="outline">{condition}</Badge>
           {listing.activationLockFree && (
-            <Badge variant="verified">
-              <ShieldCheck className="h-3 w-3" />
+            <Badge variant="outline">
+              <Check className="h-3 w-3" />
               Unlocked
             </Badge>
           )}
-          {listing.batteryHealth !== null && (
-            <Badge variant="success">
-              <BatteryFull className="h-3 w-3" />
-              {listing.batteryHealth}%
-            </Badge>
-          )}
         </div>
-        <span
-          aria-hidden="true"
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm"
-        >
-          <Heart className="h-4 w-4" />
-        </span>
       </div>
 
-      <div className="space-y-2 p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="tnum text-base font-semibold">
+      <div className="mt-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="tnum text-[17px] font-semibold">
             {formatPrice(listing.price)}
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span className="shrink-0 text-[12px] text-muted-foreground">
             {timeAgo(listing.createdAt)}
           </span>
         </div>
-
-        <h3 className="line-clamp-2 text-sm font-medium leading-snug">
+        <h3 className="mt-1 line-clamp-2 text-[15px] leading-snug">
           {listing.title}
         </h3>
-
-        <div className="flex flex-wrap gap-1">
-          <Badge variant="outline">{condition}</Badge>
-          {listing.storage && (
-            <Badge variant="outline">{listing.storage}</Badge>
-          )}
-          {listing.hasWarranty && (
-            <Badge variant="outline">Warranty</Badge>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5" />
-          {listing.area ?? listing.city}
-        </div>
+        <p className="mt-1 line-clamp-1 text-[13px] text-muted-foreground">
+          {meta}
+        </p>
       </div>
     </Link>
   );
@@ -115,7 +78,7 @@ export function ListingGrid({
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4",
+        "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4",
         className,
       )}
     >

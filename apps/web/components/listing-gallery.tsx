@@ -18,7 +18,7 @@ export function ListingGallery({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-border bg-surface">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[24px] bg-surface">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={current.url}
@@ -40,10 +40,10 @@ export function ListingGallery({
               aria-label={`View photo ${index + 1}`}
               aria-pressed={index === selected}
               className={cn(
-                "h-16 w-20 shrink-0 overflow-hidden rounded-lg border transition-opacity",
+                "h-16 w-20 shrink-0 overflow-hidden rounded-[12px] bg-surface transition-opacity",
                 index === selected
-                  ? "border-brand ring-2 ring-brand/30"
-                  : "border-border opacity-80 hover:opacity-100",
+                  ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                  : "opacity-70 hover:opacity-100",
               )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

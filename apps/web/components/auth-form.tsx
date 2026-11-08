@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { API_URL, login, register } from "@/lib/auth";
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand";
+  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-[15px] outline-none transition-colors focus:border-brand";
 
 const MESSAGES: Record<string, string> = {
   email_taken: "An account with this email already exists.",

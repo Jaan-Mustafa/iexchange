@@ -9,16 +9,16 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <PageShell className="max-w-3xl space-y-6">
+    <PageShell className="max-w-[720px] space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold">Privacy policy</h1>
+        <h1 className="h1-type">Privacy policy</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Last updated 8 November 2026
         </p>
       </div>
 
-      <section className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-        <h2 className="text-base font-semibold text-foreground">
+      <section className="space-y-2 text-[15px] leading-relaxed text-muted-foreground">
+        <h2 className="text-[17px] font-semibold text-foreground">
           Information we collect
         </h2>
         <p>
@@ -34,8 +34,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-        <h2 className="text-base font-semibold text-foreground">
+      <section className="space-y-2 text-[15px] leading-relaxed text-muted-foreground">
+        <h2 className="text-[17px] font-semibold text-foreground">
           How we use it
         </h2>
         <p>
@@ -45,8 +45,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-        <h2 className="text-base font-semibold text-foreground">
+      <section className="space-y-2 text-[15px] leading-relaxed text-muted-foreground">
+        <h2 className="text-[17px] font-semibold text-foreground">
           Sharing
         </h2>
         <p>
@@ -57,8 +57,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-        <h2 className="text-base font-semibold text-foreground">
+      <section className="space-y-2 text-[15px] leading-relaxed text-muted-foreground">
+        <h2 className="text-[17px] font-semibold text-foreground">
           Retention and your choices
         </h2>
         <p>
@@ -69,8 +69,8 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-        <h2 className="text-base font-semibold text-foreground">
+      <section className="space-y-2 text-[15px] leading-relaxed text-muted-foreground">
+        <h2 className="text-[17px] font-semibold text-foreground">
           Contact
         </h2>
         <p>

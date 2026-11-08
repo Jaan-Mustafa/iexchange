@@ -1,27 +1,55 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const POINTS = [
+  {
+    title: "Reviewed listings",
+    body: "Every new listing is checked by a human before it appears in search.",
+  },
+  {
+    title: "The details that matter",
+    body: "Condition, battery health and Activation Lock status on every ad.",
+  },
+  {
+    title: "Local by design",
+    body: "Bangalore sellers only. Inspect the device before you pay.",
+  },
+];
 
 export function TrustBanner() {
   return (
-    <section className="flex flex-col gap-4 rounded-card border border-brand/20 bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-brand">
-          <ShieldCheck className="h-5 w-5" />
-        </span>
+    <section className="rounded-[24px] bg-surface px-6 py-10 sm:px-10 sm:py-14">
+      <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="text-sm font-semibold">
-            Verify and sell with confidence
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Verified sellers get more responses. Every listing shows battery
-            health, condition and Activation Lock status.
+          <h2 className="h2-type max-w-xl">
+            Less guessing. More checking it yourself.
+          </h2>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
+            IExchange shows the details that decide a used Apple purchase — then
+            puts you in touch with the seller so you can verify the device in
+            person.
           </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href="/post">Sell a device</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/safety">Safety tips</Link>
+          </Button>
+        </div>
       </div>
-      <Button asChild variant="outline" className="shrink-0 bg-background">
-        <Link href="/post">Post an ad</Link>
-      </Button>
+
+      <div className="mt-10 grid gap-6 border-t border-border/70 pt-8 sm:grid-cols-3">
+        {POINTS.map((point) => (
+          <div key={point.title}>
+            <p className="text-[14px] font-semibold">{point.title}</p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+              {point.body}
+            </p>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

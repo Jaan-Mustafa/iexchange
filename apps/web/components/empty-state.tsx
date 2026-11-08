@@ -12,17 +12,15 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-card border border-dashed border-border px-6 py-20 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-muted-foreground">
-        <Icon className="h-6 w-6" />
-      </span>
-      <p className="mt-4 text-base font-medium">{title}</p>
+    <div className="flex flex-col items-center justify-center rounded-[24px] bg-surface px-6 py-20 text-center">
+      <Icon className="h-5 w-5 text-muted-foreground" />
+      <p className="mt-4 text-[19px] font-semibold">{title}</p>
       {description && (
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        <p className="mt-1.5 max-w-sm text-[14px] leading-relaxed text-muted-foreground">
           {description}
         </p>
       )}
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }

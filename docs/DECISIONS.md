@@ -1,3 +1,141 @@
+## ADR-012 — Visual direction: quiet premium, photo-first (Apple-inspired)
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented 2026-11-08 (tokens, header/footer, home, listings, detail, forms, admin)
+
+**Context:** The current UI reads as templated "AI design": one blue accent, identical
+bordered/rounded cards on every section, icon-in-badge everywhere, uniform 4:3 media
+boxes, weak type hierarchy, and no distinctive photographic or typographic moment.
+The reference is Apple's India Store and Retail pages
+(https://www.apple.com/in/store, https://www.apple.com/in/retail/): product imagery
+is the hero, chrome recedes, typography is confident, and grouping comes from space
+and scale rather than borders.
+
+Apple is a reference for *principles*, not a template to clone. IExchange is a
+peer-to-peer used-device marketplace, so prices, condition, trust and contact must
+stay more utilitarian than Apple's.
+
+**Decision:** Adopt a **quiet premium, photo-first** language with these rules.
+
+### Principles
+
+1. **The product is the hero; the interface recedes.** Real device photography leads
+   every page. UI is black, white, graphite and one accent.
+2. **One type family, strong scale.** Keep Geist Sans (do not use SF Pro; Apple
+   restricts its web use). Display weight 600, tight tracking, sentence case.
+3. **Space before borders.** No card outlines or drop shadows by default. Group with
+   whitespace, background surfaces and dividers; use borders only for inputs and
+   data tables.
+4. **Few components, larger and quieter.** No icon in every badge, no badge soup,
+   no boxed section for every paragraph. Maximum two badges per listing card.
+5. **One bold moment per page.** A full-bleed photo/headline hero on home; a dominant
+   gallery on listing detail. Everything else stays calm.
+6. **Motion is rare.** 200–400 ms ease-out for hero/gallery and menu transitions;
+   no fade-in on every section; respect `prefers-reduced-motion`.
+7. **Words do real work.** Short, specific, confident copy. No emoji, no
+   "elevate/unlock/seamless", no decorative all-caps eyebrows.
+8. **Marketplace clarity wins.** Price, condition, battery health and location stay
+   scannable at a glance; premium styling never hides decision data.
+
+### Tokens
+
+Colors:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| ink | `#1d1d1f` | Primary text |
+| ink-muted | `#6e6e73` | Secondary text |
+| surface | `#f5f5f7` | Quiet backgrounds, image beds |
+| line | `#d2d2d7` | Inputs, dividers |
+| accent | `#0071e3` | Primary action, active link |
+| accent-hover | `#0077ed` | Hover/pressed |
+| inverse | `#ffffff` | Text on dark sections |
+| dark | `#000000` | One dark band per page max |
+| success / warning / danger | keep existing | Status only, never decoration |
+
+Typography (Geist Sans):
+
+| Role | Size / line-height / tracking | Weight |
+| --- | --- | --- |
+| Display | `clamp(2.5rem, 6vw, 4.5rem)` / 1.05 / -0.03em | 600 |
+| H1 | `clamp(2rem, 4vw, 2.75rem)` / 1.1 / -0.02em | 600 |
+| H2 | `1.75rem` / 1.15 / -0.01em | 600 |
+| H3 | `1.25rem` / 1.25 | 600 |
+| Body | `1.0625rem` / 1.47 | 400 |
+| Small | `0.875rem` / 1.45 | 400 |
+| Micro | `0.75rem` / 1.4 | 500 |
+| Price | body size, `font-variant-numeric: tabular-nums` | 600 |
+
+Spacing and shape:
+
+- 4 px base scale; section rhythm 80–120 px desktop, 48–64 px mobile.
+- Container: 1200 px wide, 980 px for editorial copy, 720 px for forms.
+- Radii: media/cards 18 px; small controls 12 px; primary CTA pill (`9999px`).
+- Buttons: 44 px min height; primary filled accent; secondary tonal (`surface`);
+  tertiary text link with chevron. No gradients.
+- Header: 48 px translucent blur over content; thin search pill; no heavy shadow.
+- Shadows: none, except floating menus/lightbox.
+
+### Page application
+
+- **Home:** full-bleed hero with one real photo, one headline, one primary action and
+  the search field. Then a quiet category row, featured listings (photo-first), and
+  one dark trust band. No gradient text, no stats strip as the hero.
+- **Listings:** sticky filter bar on `surface`; borderless grid; media radius 18 px;
+  price first, title second, two badges maximum; whitespace between cards instead of
+  card borders.
+- **Listing detail:** gallery dominant (large image + thumbnails); sticky right rail
+  for price and contact; specs as quiet rows separated by `line`, not nested boxes;
+  reports/safety as small text links.
+- **Post / account:** single column (720 px); sections separated by spacing and
+  hairlines; inputs 1 px `line`, 12 px radius, clear focus ring.
+- **Admin:** same tokens, denser (14 px body), functional and undecorated; no hero,
+  no marketing treatment.
+- **Footer:** grouped columns, 12 px type, generous vertical padding.
+
+### Component rules
+
+- **Listing card:** image-first, 4:3, `object-cover`, no border; price and title
+  below; badges reserved for condition and "unlocked".
+- **Images:** never use stock or AI-generated device photos. If a listing has no
+  photo, use a neutral typographic tile (device name on `surface`), not an icon box.
+- **Empty states:** one short sentence + one action; no illustrations.
+- **Badges:** semantic only; never use a badge as a decorative label.
+
+### Avoid (the "AI slop" tells)
+
+- Gradient hero backgrounds or gradient text; purple-blue AI gradients.
+- Identical rounded cards for every section, each with an icon and a tracked-out
+  eyebrow label.
+- Icon inside every badge; emoji in headings; "01 / 02 / 03" on non-sequential content.
+- Arrows on every link; fade-in animation on every section.
+- Stock photography of generic offices/people; device mockups floating in space.
+
+### Accessibility and trust
+
+- WCAG AA contrast for text and controls; visible 2 px focus ring.
+- 44 px minimum touch targets; reduced-motion support.
+- Alt text generated as `<title> – photo N`; masked phone and trust cues stay visible.
+- No Apple logo, SF Pro type, product names used as branding, or copy implying
+  affiliation with Apple.
+
+### Rollout
+
+1. Update tokens in `app/globals.css` and shared UI primitives (button, badge, input).
+2. Redesign home, listing card and listing detail; screenshot review at 390/768/1440.
+3. Apply to post/account, then admin; remove superseded boxed styles.
+4. Delete unused decorative components; audit icon usage and badge count per card.
+
+**Consequences:** requires real listing photography and better listing copy; some
+current borders/badges/shadows will disappear; admin becomes plainer; no functional
+or SEO change. Premium restraint must not reduce price/condition scannability.
+
+**Follow-ups:** photography guidelines for dealers, icon set audit (one family, one
+weight), a small motion spec, and a component gallery/Storybook if the UI grows.
+
+**References:** Apple Store India (https://www.apple.com/in/store) and Apple Retail
+India (https://www.apple.com/in/retail/) — reviewed 2026-11-08.
+
 ## ADR-011 — Google sign-in (OAuth 2.0, linked by verified email)
 
 **Date:** 2026-11-08

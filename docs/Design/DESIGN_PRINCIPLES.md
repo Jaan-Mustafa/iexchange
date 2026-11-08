@@ -40,22 +40,24 @@ landing page.
 
 ## 3. Visual direction
 
+See **ADR-012** for the full direction. Summary:
+
 | Aspect | Decision |
 |---|---|
-| Base | White surfaces, light neutral background (`#F7F7F8`) |
-| Brand | One blue accent — used only for primary actions and links |
-| Semantic | Green = verified/sold-good, Amber = pending/warning, Red = report/danger |
-| Typography | **Geist** (fallback Inter); tabular numerals for all prices |
-| Spacing | 8pt grid: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 |
-| Radius | Cards 12px, inputs/buttons 8px, chips/pills fully rounded |
-| Elevation | Borders over shadows. One soft shadow only for sticky/popover layers |
-| Iconography | Lucide, 20px, stroke 1.75 |
-| Imagery | 4:3 listing cards, 1:1 thumbnails, original seller photos only |
-| Motion | 120–200ms ease-out; respect `prefers-reduced-motion` |
+| Base | White surfaces, `#F5F5F7` quiet panels |
+| Brand | One blue accent (`#0071E3`) for primary actions, active state and links |
+| Semantic | Green = success, Amber = pending/warning, Red = danger/report |
+| Typography | **Geist** only (no SF Pro); display 600 with tight tracking; tabular numerals |
+| Spacing | 4pt scale; sections 48/64/80–120px; container 1200px, forms 720px |
+| Radius | Media/cards 18px, controls 12px, buttons/chips pill |
+| Elevation | None by default; one shadow only for modals/menus |
+| Iconography | Lucide, 16–20px, one weight; no icon in every badge |
+| Imagery | Photo-first, 4:3 cards; original seller photos only; no stock/AI images |
+| Motion | 200–400ms ease-out, rare; respect `prefers-reduced-motion` |
 
-**Palette note:** OLX uses dark teal + heavy blue promo rails. We deliberately move
-to a **near-black + single blue + neutral grays** system. It reads more premium,
-which is the entire point of an Apple-only marketplace.
+**Palette note:** inspired by the restraint of Apple Store/Retail — near-black
+and neutral grays with a single blue action color. Marketplace data (price,
+condition, battery) stays more prominent than Apple's store layout.
 
 ---
 
@@ -65,41 +67,41 @@ which is the entire point of an Apple-only marketplace.
 :root {
   /* surfaces */
   --background: #ffffff;
-  --surface: #f7f7f8;
-  --surface-strong: #efeff1;
-  --border: #e5e7eb;
-  --border-strong: #d1d5db;
+  --surface: #f5f5f7;
+  --surface-strong: #e8e8ed;
+  --border: #d2d2d7;
 
   /* text */
-  --foreground: #111113;
-  --muted-foreground: #6b7280;
+  --foreground: #1d1d1f;
+  --muted-foreground: #636366;
 
   /* brand */
-  --brand: #0b5fff;
+  --brand: #0071e3;
+  --brand-hover: #0077ed;
   --brand-foreground: #ffffff;
-  --brand-soft: #eaf1ff;
+  --brand-soft: #e8f2fd;
 
   /* semantic */
-  --success: #16a34a;
+  --success: #1d9a4b;
   --success-soft: #e9f8ef;
-  --warning: #d97706;
-  --warning-soft: #fef3e2;
-  --danger: #dc2626;
-  --danger-soft: #fdecec;
+  --warning: #b25000;
+  --warning-soft: #fff3e6;
+  --danger: #d70015;
+  --danger-soft: #ffe9eb;
 
   /* radius */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-full: 999px;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-full: 9999px;
 
   /* type scale */
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-lg: 18px;
-  --text-xl: 24px;
-  --text-2xl: 32px;
-  --text-3xl: 40px;
+  --text-micro: 12px;
+  --text-small: 14px;
+  --text-body: 17px;
+  --text-h3: 20px;
+  --text-h2: 28px;
+  --text-h1: 44px;
+  --text-display: 72px;
 }
 ```
 

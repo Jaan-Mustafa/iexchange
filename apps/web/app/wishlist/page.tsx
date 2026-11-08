@@ -11,15 +11,15 @@ export default function WishlistPage() {
   return (
     <PageShell>
       <div className="mb-6 space-y-1">
-        <h1 className="text-2xl font-semibold">Wishlist</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="h1-type">Wishlist</h1>
+        <p className="text-[15px] text-muted-foreground">
           Devices you saved for later.
         </p>
       </div>
       <EmptyState
         icon={Heart}
         title="You haven't saved any devices yet"
-        description="Tap the heart on a listing to keep it here. Saved items sync once phone sign-in is enabled."
+        description="Saved devices are coming soon. For now, browse the latest listings in Bangalore."
         action={
           <Button asChild>
             <Link href="/listings">Discover devices</Link>

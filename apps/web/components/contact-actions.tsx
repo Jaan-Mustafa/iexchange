@@ -114,7 +114,7 @@ export function ContactActions({
   if (disabledReason) {
     return (
       <div className="grid gap-2">
-        <Button disabled>
+        <Button variant="secondary" disabled>
           <MessageCircle className="h-4 w-4" />
           Chat with seller
         </Button>
@@ -122,7 +122,7 @@ export function ContactActions({
           <Phone className="h-4 w-4" />
           Call seller
         </Button>
-        <p className="text-xs text-muted-foreground">{disabledReason}</p>
+        <p className="text-[12px] text-muted-foreground">{disabledReason}</p>
       </div>
     );
   }
@@ -130,7 +130,7 @@ export function ContactActions({
   if (!phoneVisible) {
     return (
       <div className="grid gap-2">
-        <Button disabled>
+        <Button variant="secondary" disabled>
           <MessageCircle className="h-4 w-4" />
           Chat with seller
         </Button>
@@ -138,7 +138,7 @@ export function ContactActions({
           <Phone className="h-4 w-4" />
           Call seller
         </Button>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           The seller has not shared contact details for this listing.
         </p>
       </div>
@@ -163,7 +163,7 @@ export function ContactActions({
             Sign in to contact
           </Link>
         </Button>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           Sign in to reveal the full number.
         </p>
       </div>
@@ -190,7 +190,7 @@ export function ContactActions({
       </Button>
       {error && <p className="text-xs text-danger">{error}</p>}
       {!error && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           The full number is revealed when you tap Chat or Call.
         </p>
       )}
