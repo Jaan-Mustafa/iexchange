@@ -1,3 +1,183 @@
+## ADR-017 — Polling-based in-app chat with persisted history
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented 2026-11-08 (polling chat, history, reports, admin transcript)
+
+**Implementation note:** reports and the admin transcript are implemented; block-user
+remains deferred to v1.1 as agreed. The transport is polling only.
+
+**Context:** IExchange currently has no chat. `/inbox` is a placeholder and the only
+contact path is a WhatsApp deep link, so messages and history cannot live on the
+platform. Hidden-phone sellers have no contact path (ADR-010), buyers leave the
+product immediately, and we cannot moderate or measure conversations. Real-time
+WebSockets/Durable Objects are attractive but add cost and operational complexity
+before usage is proven.
+
+**Decision:** Ship a **text-only, polling-based in-app chat** with history stored
+in D1. Keep WhatsApp/call as secondary options when the seller shares a number.
+
+### 1. Scope (v1)
+
+- Text messages only, max 2,000 characters; no attachments.
+- One conversation per listing per buyer (seller is derived from the listing).
+- Auth required to read/write; only the buyer and seller can access a thread.
+- History persisted; per-thread unread counts; pagination; read markers.
+- **Report conversation/message in v1.** Blocking is deferred to v1.1 (see §5).
+- No email/push notifications in v1; in-app unread badges only.
+- No real-time typing/read receipts; no WebSockets/Durable Objects yet.
+- Polling: **5 s** in an open thread, **15 s** on the inbox list, **60 s** for the
+  header unread badge; pause when the tab is hidden; backoff on errors.
+
+### 2. Data model (migration `0006`)
+
+`conversations`:
+
+- `id` (text, PK)
+- `listingId` FK → listings (cascade)
+- `buyerId` FK → users (cascade)
+- `sellerId` FK → users (cascade) — copied from listing at creation
+- `buyerLastReadAt`, `sellerLastReadAt` (timestamps)
+- `lastMessageAt` (timestamp)
+- `lastMessagePreview` (text, max 160, internal list display)
+- `createdAt`
+- unique `(listingId, buyerId)`
+- indexes `(buyerId, lastMessageAt)`, `(sellerId, lastMessageAt)`,
+  `(buyerId, createdAt)` (new-account conversation limits)
+
+`messages`:
+
+- `id` (text, PK)
+- `conversationId` FK → conversations (cascade)
+- `senderId` FK → users (cascade)
+- `body` (text, 1–2000 chars after trim)
+- `clientId` (text, client-generated UUID; unique per conversation for retry
+  idempotency)
+- `createdAt`
+- indexes `(conversationId, createdAt, id)` for reading and
+  `(senderId, createdAt)` for rate limiting
+
+`conversation_reports`:
+
+- `id`, `conversationId` FK, `messageId?` FK → messages
+- `reporterId` FK → users
+- `reason` (reuse report reasons), `notes`, `status` (`open|resolved|dismissed`),
+  `createdAt`
+- index `(status, createdAt)`
+
+No coordinates, phone numbers, or private profile fields are copied into messages.
+
+### 3. API
+
+All endpoints require `requireUser` and participant authorization.
+
+- `POST /conversations` `{ listingId }` → get-or-create. Reject:
+  - own listing (`cannot_message_self`),
+  - listing not `active`/`sold` (`listing_unavailable`),
+  - banned users (middleware).
+  On **create only**, insert a `contact_events` row with channel `chat` for
+  conversion tracking. Returns conversation id + listing summary.
+- `GET /conversations` → latest conversations, ordered by `lastMessageAt`, each
+  with unread count, other participant display name, listing title/price/id and
+  last message preview.
+- `GET /conversations/unread-count` → `{ unread: number }` for the header badge.
+- `GET /conversations/:id/messages?before=<cursor>&after=<cursor>&limit=50` →
+  initial load returns the newest 50 (then reversed to ascending); `before` for
+  older pages; `after` for polling deltas. Cursors are **opaque base64url values
+  of `createdAtMs:id`**; use `(createdAt, id) > cursor` / `< cursor` ordering.
+  Response includes `hasMore` and `nextCursor`.
+- `POST /conversations/:id/messages` `{ body, clientId }` → insert + update
+  conversation **atomically with `db.batch()`**. Retrying the same `clientId`
+  returns the existing row instead of duplicating. Server truncates preview to
+  160 chars and strips newlines.
+- `POST /conversations/:id/read` `{ lastMessageId? }` → set caller's
+  `buyerLastReadAt` / `sellerLastReadAt` to now.
+- `POST /conversations/:id/report` `{ messageId?, reason, notes? }` → creates a
+  `conversation_report`; participant-only; 201.
+- **Rate limits:** count `messages` by `senderId` (indexed) — **30/min** and
+  **500/day** per user. New accounts (<24 h old): max **10 new conversations/day**
+  and **5 messages/minute** to one seller. Return `429 rate_limited`.
+- Polling responses are private: `Cache-Control: private, no-store`; never log
+  message bodies.
+
+### 4. UI
+
+- `/inbox` (auth required, `noindex`, **robots-disallowed**): conversations with
+  avatar initial, other participant, listing title/price, preview, time and
+  unread badge. Empty state.
+- `/inbox/[id]`: header with listing link + price (show “Removed listing” instead
+  of a dead link if unavailable); bubbles aligned by sender; timestamps;
+  composer with Enter-to-send / Shift+Enter newline; auto-scroll to newest;
+  “Load older”; failed-send retry with the same `clientId`.
+- Listing detail: **Message seller** becomes the primary action (auth-gated);
+  WhatsApp/call remain visible when the seller shares a phone. Chat is the
+  contact path for hidden-phone sellers.
+- Header: restore an inbox icon with unread count for authenticated users;
+  poll `unread-count` every 60 s (paused when hidden).
+- Optimistic send: render pending bubble immediately, reconcile by `clientId`;
+  dedupe server responses.
+- Remove the current `/inbox` canonical tag; add `robots: { index: false }`,
+  disallow `/inbox` in robots and exclude it from the sitemap.
+
+### 5. Safety, moderation and privacy
+
+- Messages are private to the two participants. Admins can only read threads
+  attached to a report; a transcript view in `/admin` is part of v1 admin work.
+- **Report message/conversation** ships in v1. **Block user** is explicitly
+  deferred to v1.1; in the meantime rate limits, reports and admin removal are the
+  mitigation. (Risk accepted for MVP; revisit before scale.)
+- Do not rely on messages to expose phone/email; users may share them. No
+  automated PII scraping.
+- Retention: conversations stay while the account exists; account deletion
+  cascades conversations/messages. “Delete for me” and message editing are
+  follow-ups. No end-to-end encryption in v1.
+- `/inbox` and thread URLs are never indexed; no message content in analytics or
+  logs.
+- DPDP/GDPR/CCPA: participant access/export/delete paths, lawful basis, per-market
+  policy (ADR-015).
+
+### 6. Polling and performance
+
+- Intervals: thread 5 s, inbox 15 s, header badge 60 s. Pause on hidden tab;
+  backoff 5 → 10 → 30 s on errors.
+- Each poll currently costs a `requireUser` D1 lookup, participant check and one
+  indexed messages query. Acceptable at MVP. If p95 polling latency exceeds
+  ~300 ms or concurrent open threads exceed ~500, move the transport to SSE or
+  Durable Objects + WebSockets without changing the data model.
+- Unread counts are computed only in the conversations list and the global
+  `unread-count` endpoint; never `count(*)` on every thread poll.
+
+### 7. Rollout
+
+1. Migration `0006` + API endpoints, indexes and cursor helpers.
+2. Rate limits, `contact_events.channel = chat`, report endpoint.
+3. `/inbox` list and thread UI; listing “Message seller”; header unread badge.
+4. Polling/visibility/backoff, optimistic sends, unread markers.
+5. Indexation cleanup (`noindex`, robots, sitemap).
+6. Tests: buyer/seller/stranger/admin authorization, idempotent retries,
+   pagination/cursors, empty thread, own listing, banned user, rate limits,
+   report access, listing removed state.
+7. Deploy API + web.
+
+### 8. Metrics
+
+- Listings with at least one conversation; conversations per listing.
+- Messages per conversation, reply rate, median first-response time.
+- Contact → chat conversion; chat → phone reveal/WhatsApp.
+- Unread/return rate; report rate; rate-limit hits.
+
+**Rationale:** Polling is cheap, reliable and fits the current Workers/D1 stack.
+Persisted history fixes the “no history / broken inbox” problem, gives hidden-phone
+sellers a contact path, and keeps conversations on-platform for safety and learning.
+Real-time is an upgrade, not a prerequisite.
+
+**Consequences:** Polling has a small latency floor and periodic D1 reads.
+Moderation and abuse handling become necessary once chat opens. No attachments,
+push or blocking in v1; users may still move to WhatsApp if a phone is shared.
+
+**Follow-ups:** block user, attachments (R2), typing/read receipts, email/push
+notifications, admin transcript UI, search, delete/export, translations, and
+Durable Objects if concurrency requires it.
+
 ## ADR-016 — Distance search: opt-in buyer location with 10/25/50/100/250 km radii
 
 **Date:** 2026-11-08

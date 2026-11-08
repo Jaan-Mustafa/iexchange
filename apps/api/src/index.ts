@@ -4,6 +4,7 @@ import { logger } from "hono/logger";
 import type { AppEnv } from "./types";
 import { adminRoute } from "./routes/admin";
 import { authRoute } from "./routes/auth";
+import { chatRoute } from "./routes/chat";
 import { dealersRoute } from "./routes/dealers";
 import { cleanupAbandonedDrafts, cleanupOrphanObjects } from "./lib/cleanup";
 import { listingsRoute } from "./routes/listings";
@@ -56,6 +57,7 @@ app.get("/media/*", async (c) => {
 app.route("/listings", listingsRoute);
 app.route("/dealers", dealersRoute);
 app.route("/auth", authRoute);
+app.route("/conversations", chatRoute);
 app.route("/admin", adminRoute);
 app.route("/me", meRoute);
 

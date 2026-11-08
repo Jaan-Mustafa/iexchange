@@ -209,7 +209,7 @@ export const contactEvents = sqliteTable(
     userId: text("user_id").references(() => users.id, {
       onDelete: "set null",
     }),
-    channel: text("channel", { enum: ["whatsapp", "call"] }).notNull(),
+    channel: text("channel", { enum: ["whatsapp", "call", "chat"] }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(now),
@@ -230,5 +230,108 @@ export const uploadEvents = sqliteTable(
   },
   (table) => [
     index("upload_events_user_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export const conversations = sqliteTable(
+  "conversations",
+  {
+    id: text("id").primaryKey(),
+    listingId: text("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    buyerId: text("buyer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sellerId: text("seller_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    buyerLastReadAt: integer("buyer_last_read_at", { mode: "timestamp" }),
+    sellerLastReadAt: integer("seller_last_read_at", { mode: "timestamp" }),
+    lastMessageAt: integer("last_message_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+    lastMessagePreview: text("last_message_preview"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    uniqueIndex("conversations_listing_buyer_idx").on(
+      table.listingId,
+      table.buyerId,
+    ),
+    index("conversations_buyer_idx").on(table.buyerId, table.lastMessageAt),
+    index("conversations_seller_idx").on(table.sellerId, table.lastMessageAt),
+    index("conversations_buyer_created_idx").on(
+      table.buyerId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    senderId: text("sender_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    clientId: text("client_id").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    uniqueIndex("messages_conversation_client_idx").on(
+      table.conversationId,
+      table.clientId,
+    ),
+    index("messages_conversation_created_idx").on(
+      table.conversationId,
+      table.createdAt,
+      table.id,
+    ),
+    index("messages_sender_created_idx").on(table.senderId, table.createdAt),
+  ],
+);
+
+export const conversationReports = sqliteTable(
+  "conversation_reports",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: text("message_id").references(() => messages.id, {
+      onDelete: "set null",
+    }),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: text("reason", {
+      enum: [
+        "counterfeit",
+        "stolen_or_locked",
+        "wrong_category",
+        "spam",
+        "offensive",
+        "other",
+      ],
+    }).notNull(),
+    notes: text("notes"),
+    status: text("status", { enum: ["open", "resolved", "dismissed"] })
+      .notNull()
+      .default("open"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    index("conversation_reports_status_idx").on(table.status, table.createdAt),
   ],
 );

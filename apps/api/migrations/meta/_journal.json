@@ -43,6 +43,13 @@
       "when": 1794158566418,
       "tag": "0005_tranquil_leopardon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794160130549,
+      "tag": "0006_steady_jocasta",
+      "breakpoints": true
     }
   ]
 }

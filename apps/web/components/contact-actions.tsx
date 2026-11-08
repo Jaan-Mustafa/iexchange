@@ -116,7 +116,7 @@ export function ContactActions({
       <div className="grid gap-2">
         <Button variant="secondary" disabled>
           <MessageCircle className="h-4 w-4" />
-          Chat with seller
+          WhatsApp
         </Button>
         <Button variant="outline" disabled>
           <Phone className="h-4 w-4" />
@@ -132,14 +132,14 @@ export function ContactActions({
       <div className="grid gap-2">
         <Button variant="secondary" disabled>
           <MessageCircle className="h-4 w-4" />
-          Chat with seller
+          WhatsApp
         </Button>
         <Button variant="outline" disabled>
           <Phone className="h-4 w-4" />
           Call seller
         </Button>
         <p className="text-[12px] text-muted-foreground">
-          The seller has not shared contact details for this listing.
+          The seller has not shared a phone number. Use Message seller above.
         </p>
       </div>
     );
@@ -178,7 +178,7 @@ export function ContactActions({
         ) : (
           <MessageCircle className="h-4 w-4" />
         )}
-        Chat with seller
+        WhatsApp
       </Button>
       <Button variant="outline" onClick={onCall} disabled={pending !== null}>
         {pending === "call" ? (

@@ -70,3 +70,27 @@ export type DealerResponse = {
   dealer: DealerProfile;
   items: Listing[];
 };
+
+export type ChatListing = {
+  id: string;
+  title: string;
+  price: number;
+  status: string;
+};
+
+export type ConversationSummary = {
+  id: string;
+  listing: ChatListing | null;
+  other: { id: string; name: string | null } | null;
+  lastMessageAt: number | null;
+  lastMessagePreview: string | null;
+  unread: number;
+};
+
+export type ChatMessage = {
+  id: string;
+  body: string;
+  senderId: string;
+  clientId: string;
+  createdAt: number | null;
+};

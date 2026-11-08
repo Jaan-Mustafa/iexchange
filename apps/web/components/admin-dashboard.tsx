@@ -56,13 +56,32 @@ type AdminUser = {
   createdAt: number | null;
 };
 
-type TabKey = "pending" | "active" | "rejected" | "reports" | "users";
+type AdminChatReport = {
+  id: string;
+  conversationId: string;
+  messageId: string | null;
+  reporterName: string | null;
+  reason: string;
+  notes: string | null;
+  status: string;
+  createdAt: number | null;
+  listingTitle: string | null;
+};
+
+type TabKey =
+  | "pending"
+  | "active"
+  | "rejected"
+  | "reports"
+  | "chat"
+  | "users";
 
 const TABS: { key: TabKey; label: string; status?: string }[] = [
   { key: "pending", label: "Pending", status: "pending_review" },
   { key: "active", label: "Active", status: "active" },
   { key: "rejected", label: "Rejected", status: "rejected" },
   { key: "reports", label: "Reports" },
+  { key: "chat", label: "Chat reports" },
   { key: "users", label: "Users" },
 ];
 
@@ -93,6 +112,7 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [listings, setListings] = useState<AdminListing[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
+  const [chatReports, setChatReports] = useState<AdminChatReport[]>([]);
   const [usersList, setUsersList] = useState<AdminUser[]>([]);
   const [userQuery, setUserQuery] = useState("");
   const [userSearch, setUserSearch] = useState("");
@@ -145,6 +165,17 @@ export function AdminDashboard() {
         ]);
         setStats(statsData);
         setReports(listData.items);
+        setHasMore(false);
+        setTotal(listData.items.length);
+      } else if (tab === "chat") {
+        const [statsData, listData] = await Promise.all([
+          statsPromise,
+          apiFetch("/admin/conversation-reports?status=open") as Promise<{
+            items: AdminChatReport[];
+          }>,
+        ]);
+        setStats(statsData);
+        setChatReports(listData.items);
         setHasMore(false);
         setTotal(listData.items.length);
       } else if (tab === "users") {
@@ -224,6 +255,25 @@ export function AdminDashboard() {
       await apiFetch(`/admin/listings/${id}/remove`, {
         method: "PATCH",
         body: "{}",
+      });
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "request_failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resolveChatReport(
+    id: string,
+    action: "resolve" | "dismiss",
+  ) {
+    setBusy(id);
+    setError(null);
+    try {
+      await apiFetch(`/admin/conversation-reports/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ action }),
       });
       await load();
     } catch (caught) {
@@ -359,6 +409,12 @@ export function AdminDashboard() {
           busy={busy}
           onAction={resolveReport}
         />
+      ) : tab === "chat" ? (
+        <ChatReportsList
+          reports={chatReports}
+          busy={busy}
+          onAction={resolveChatReport}
+        />
       ) : tab === "users" ? (
         <UsersList
           users={usersList}
@@ -391,7 +447,10 @@ export function AdminDashboard() {
         />
       )}
 
-      {tab !== "reports" && tab !== "users" && total > PAGE_SIZE && (
+      {tab !== "reports" &&
+        tab !== "chat" &&
+        tab !== "users" &&
+        total > PAGE_SIZE && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">
             Page {page} · {total} total
@@ -710,6 +769,139 @@ function UsersList({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function ChatReportsList({
+  reports,
+  busy,
+  onAction,
+}: {
+  reports: AdminChatReport[];
+  busy: string | null;
+  onAction: (id: string, action: "resolve" | "dismiss") => void;
+}) {
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  if (reports.length === 0) {
+    return (
+      <p className="rounded-[14px] border border-border/70 p-8 text-center text-sm text-muted-foreground">
+        No open chat reports.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-border rounded-[14px] border border-border/70">
+      {reports.map((report) => (
+        <li key={report.id} className="p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium">
+                {report.listingTitle ?? "Listing removed"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {report.reason}
+                {report.notes ? ` · ${report.notes}` : ""}
+                {report.reporterName ? ` · by ${report.reporterName}` : ""}
+                {report.createdAt ? ` · ${timeAgo(report.createdAt)}` : ""}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setOpenId(openId === report.conversationId ? null : report.conversationId)
+                }
+              >
+                {openId === report.conversationId ? "Hide" : "View chat"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy === report.id}
+                onClick={() => onAction(report.id, "resolve")}
+              >
+                Resolve
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy === report.id}
+                onClick={() => onAction(report.id, "dismiss")}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+          {openId === report.conversationId && (
+            <ChatTranscript conversationId={report.conversationId} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ChatTranscript({ conversationId }: { conversationId: string }) {
+  const [data, setData] = useState<{
+    listing: { title: string } | null;
+    buyer: { id: string; name: string | null } | null;
+    seller: { id: string; name: string | null } | null;
+    messages: {
+      id: string;
+      body: string;
+      senderId: string;
+      createdAt: number | null;
+    }[];
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch(`/admin/conversations/${conversationId}`)
+      .then((result) => {
+        if (active) setData(result as typeof data);
+      })
+      .catch(() => active && setError("Could not load this conversation."));
+    return () => {
+      active = false;
+    };
+  }, [conversationId]);
+
+  if (error) {
+    return <p className="mt-3 text-sm text-danger">{error}</p>;
+  }
+
+  if (!data) {
+    return (
+      <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading chat…
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-3 max-h-80 space-y-2 overflow-y-auto rounded-lg bg-surface p-3">
+      {data.messages.length === 0 && (
+        <p className="text-sm text-muted-foreground">No messages.</p>
+      )}
+      {data.messages.map((message) => {
+        const fromBuyer = message.senderId === data.buyer?.id;
+        return (
+          <div key={message.id} className="text-sm">
+            <span className="font-medium">
+              {fromBuyer ? data.buyer?.name ?? "Buyer" : data.seller?.name ?? "Seller"}
+            </span>
+            <span className="text-muted-foreground">
+              {message.createdAt ? ` · ${timeAgo(message.createdAt)}` : ""}
+            </span>
+            <p className="whitespace-pre-wrap break-words">{message.body}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }

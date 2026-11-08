@@ -6,6 +6,7 @@ import { CONDITION_LABELS } from "@iexchange/shared";
 import { ContactActions } from "@/components/contact-actions";
 import { JsonLd } from "@/components/json-ld";
 import { ListingGallery } from "@/components/listing-gallery";
+import { MessageSellerButton } from "@/components/message-seller-button";
 import { OwnerListingActions } from "@/components/owner-listing-actions";
 import { PageShell } from "@/components/page-shell";
 import { ReportListing } from "@/components/report-listing";
@@ -239,6 +240,12 @@ export default async function ListingPage({ params }: { params: Params }) {
               {condition} · {listing.area?.trim() || listing.city}
             </p>
           </div>
+
+          <MessageSellerButton
+            listingId={listing.id}
+            sellerId={listing.sellerId}
+            status={listing.status}
+          />
 
           <ContactActions
             listingId={listing.id}

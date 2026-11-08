@@ -13,7 +13,16 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import { getDb } from "../db";
-import { dealers, listingImages, listings, reports, users } from "../db/schema";
+import {
+  conversationReports,
+  conversations,
+  dealers,
+  listingImages,
+  listings,
+  messages,
+  reports,
+  users,
+} from "../db/schema";
 import { deleteMediaKeys, imageUrls } from "../lib/media";
 import { withoutListingLocation } from "../lib/privacy";
 import { requireAdmin } from "../middleware/auth";
@@ -443,6 +452,121 @@ adminRoute.patch("/users/:id", async (c) => {
   }
 
   return c.json({ ok: true, id, banned: true, removedListings: ownedIds.length });
+});
+
+adminRoute.get("/conversation-reports", async (c) => {
+  const status = c.req.query("status") ?? "open";
+  if (!["open", "resolved", "dismissed"].includes(status)) {
+    return c.json({ error: "invalid_query" }, 400);
+  }
+
+  const db = getDb(c.env);
+  const rows = await db
+    .select({
+      id: conversationReports.id,
+      conversationId: conversationReports.conversationId,
+      messageId: conversationReports.messageId,
+      reporterId: conversationReports.reporterId,
+      reporterName: users.name,
+      reason: conversationReports.reason,
+      notes: conversationReports.notes,
+      status: conversationReports.status,
+      createdAt: conversationReports.createdAt,
+      listingId: listings.id,
+      listingTitle: listings.title,
+    })
+    .from(conversationReports)
+    .leftJoin(users, eq(users.id, conversationReports.reporterId))
+    .leftJoin(
+      conversations,
+      eq(conversations.id, conversationReports.conversationId),
+    )
+    .leftJoin(listings, eq(listings.id, conversations.listingId))
+    .where(eq(conversationReports.status, status as "open"))
+    .orderBy(desc(conversationReports.createdAt))
+    .limit(100);
+
+  return c.json({
+    items: rows.map((row) => ({
+      ...row,
+      createdAt: toIsoSeconds(row.createdAt),
+    })),
+  });
+});
+
+adminRoute.get("/conversations/:id", async (c) => {
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const [conversation] = await db
+    .select()
+    .from(conversations)
+    .where(eq(conversations.id, id))
+    .limit(1);
+
+  if (!conversation) return c.json({ error: "not_found" }, 404);
+
+  const [messagesRows, listingRows, buyerRows, sellerRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(messages)
+        .where(eq(messages.conversationId, id))
+        .orderBy(asc(messages.createdAt), asc(messages.id))
+        .limit(500),
+      db
+        .select({ id: listings.id, title: listings.title, status: listings.status })
+        .from(listings)
+        .where(eq(listings.id, conversation.listingId))
+        .limit(1),
+      db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(eq(users.id, conversation.buyerId))
+        .limit(1),
+      db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(eq(users.id, conversation.sellerId))
+        .limit(1),
+    ]);
+
+  return c.json({
+    id: conversation.id,
+    listing: listingRows[0] ?? null,
+    buyer: buyerRows[0] ?? null,
+    seller: sellerRows[0] ?? null,
+    messages: messagesRows.map((message) => ({
+      id: message.id,
+      body: message.body,
+      senderId: message.senderId,
+      createdAt: toIsoSeconds(message.createdAt),
+    })),
+  });
+});
+
+adminRoute.patch("/conversation-reports/:id", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = reportActionSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid_body" }, 400);
+  }
+
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const [existing] = await db
+    .select({ id: conversationReports.id })
+    .from(conversationReports)
+    .where(eq(conversationReports.id, id))
+    .limit(1);
+
+  if (!existing) return c.json({ error: "not_found" }, 404);
+
+  await db
+    .update(conversationReports)
+    .set({ status: parsed.data.action === "resolve" ? "resolved" : "dismissed" })
+    .where(eq(conversationReports.id, id));
+
+  return c.json({ ok: true });
 });
 
 adminRoute.get("/reports", async (c) => {
