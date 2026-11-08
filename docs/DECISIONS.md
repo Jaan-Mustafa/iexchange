@@ -1,6 +1,193 @@
+## ADR-010 — Contact privacy: opt-in phone, masked preview, limited reveal
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented in `apps/api` and the web app (2026-11-08)
+
+**Context:** Listing detail exposed `users.phone` to anyone, which lets scraper bots
+harvest seller numbers and gives sellers no control. Many accounts (email/password
+sign-up) have no phone at all, and seed/legacy listings could show a number the
+seller never agreed to publish.
+
+**Decision:**
+
+1. **Opt-in only.** `users.phone` stays optional and `users.show_phone` defaults to
+   `false`. Sellers manage both in `/account` (name, phone, "show my number"). No
+   flow forces a phone number, including listing submission.
+2. **Never send the full number in public listing data.** `GET /listings/:id`
+   returns `seller.phone: null`, `seller.phoneVisible`, and, when visible, a masked
+   preview (`+91 98••••••11`). This applies to anonymous and signed-in visitors.
+3. **Reveal on explicit contact.** `POST /listings/:id/contact` requires a signed-in
+   user, requires the listing to be `active`, seller `show_phone` on and a phone set,
+   then records the `contact_event` and returns the full number. Anonymous callers
+   get `401 sign_in_required`; hidden sellers get `409 contact_unavailable`.
+4. **Daily limit.** A user may reveal at most **50** contact numbers per rolling 24
+   hours (`contact_events`); beyond that the API returns `429 contact_limit_reached`.
+   This caps logged-in scraping while keeping normal browsing unaffected.
+5. **Hidden means no direct contact.** Contact buttons are disabled and the listing
+   shows "seller has not shared contact details". In-app chat/offers (phase 2) will
+   become the fallback.
+6. **Admins still see the full number** in the moderation API (`/admin/listings/:id`).
+
+**Rationale:** Sellers control their own exposure; a masked preview preserves trust
+and conversion intent; requiring an account plus a daily cap raises the cost of
+scraping without adding a paid relay. The number is only revealed in response to a
+deliberate contact action, so views are measurable leads.
+
+**Consequences:** Contact now requires an account (friction on the main conversion
+path). Listings from sellers who hide their number cannot be contacted until chat
+ships. Masked previews are not secret — they intentionally show country code and
+last digits.
+
+**Follow-ups:** contact-request form or in-app chat for hidden sellers, per-listing
+visibility override, relay/masked calling via a telephony provider, and tuning the
+daily limit once real lead volume is known.
+
 # Decision Log
 
-Architecture Decision Records (ADRs). Newest first.
+## ADR-009 — Listing photos: draft-first upload, Worker re-encode, R2 + media subdomain
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented in `apps/api` and the `/post` wizard (2026-11-08)
+
+**Implementation note:** shipped with `Cache-Control: public, max-age=3600` instead
+of the 1-year `immutable` below. Cloudflare's edge cache kept deleted/rejected
+photos for the full TTL (verified), which defeats the deletion requirement; edge
+cache purge is a follow-up. `media.iexchangehub.com` is bound to `iexchange-media`
+with an API `GET /media/*` fallback for local development.
+
+**Context:** `listing_images` (`r2_key`, `sort_order`) and the `BUCKET` binding exist,
+but there is no upload or read path, so listings are text-only. Today
+`POST /listings` immediately creates a `pending_review` listing and the web form
+sends `imageKeys: []`, which would fill the review queue with photo-less listings.
+`GET /listings/:id` also returns listings of any status to anyone (fixed by the
+visibility rule in ADR-008).
+
+**Decision:**
+
+1. **Draft-first lifecycle.** `POST /listings` creates a `draft` (never public).
+   Photos are uploaded while the listing is a draft, then
+   `POST /listings/:id/submit` validates required fields (and at least one photo)
+   and moves it to `pending_review`. The web wizard performs
+   create → upload → submit in one session.
+2. **Upload through the API Worker** (no direct browser → R2, no R2 credentials in
+   the browser): `POST /listings/:id/images`, `multipart/form-data`, one file per
+   request. Auth required; only the listing's seller (or an admin) may upload; the
+   listing must be `draft`, `pending_review` or `rejected`.
+3. **Server-side re-encode** with a WASM image codec (e.g. `@cf-wasm/photon`):
+   validate magic bytes (not just `Content-Type`), decode, then emit
+   - full: longest edge **1600 px**, WebP
+   - thumbnail: longest edge **400 px**, WebP
+   Re-encoding also **strips EXIF/GPS** — seller photos otherwise leak home
+   locations. Limits: **10 images per listing**, **5 MB per input file**,
+   **50 MB per listing**.
+4. **Storage.** Two objects per image:
+   `listings/<listingId>/<imageId>.webp` and
+   `listings/<listingId>/<imageId>-thumb.webp`, `Cache-Control: public,
+   max-age=31536000, immutable`. D1 stores the base `r2_key` and `sort_order`
+   (first = cover); thumbnail URLs are derived from the base key.
+5. **Manage via dedicated endpoints.** `DELETE /listings/:id/images/:imageId` and
+   `PATCH /listings/:id/images/order`. **Remove `imageKeys` from the generic
+   `PATCH /listings/:id`** — it currently lets a seller attach arbitrary keys
+   (including another listing's), and no ownership check exists.
+6. **Serving.** Bind the R2 custom domain **`media.iexchangehub.com`** to the
+   `iexchange-media` bucket (public read). Delete the objects when an image is
+   removed, a listing is rejected/removed/deleted, or a draft is abandoned, so
+   non-public listings never keep public photo URLs.
+7. **Abuse and cleanup.** Per-user upload rate limit (D1 fixed window, e.g. 60
+   uploads/hour) and a daily Cron Worker that deletes drafts older than 7 days and
+   R2 objects with no DB row.
+8. Photos are reviewed with the listing in the admin queue (ADR-008).
+
+**Rationale:** Draft-first prevents phantom queue entries. Server re-encode fixes
+EXIF privacy, gives thumbnails (grid cards no longer download 1600 px images) and
+trustworthy image dimensions, and keeps credentials server-side. A dedicated media
+domain gives zero-egress, cache-friendly URLs independent of the app origin.
+`next/image` stays `unoptimized`; listing photos are plain `<img>` with explicit
+width/height and generated alt text (`"<title> – photo N"`).
+
+**Consequences:**
+
+- Adds a WASM dependency (~1–2 MB, within the 10 MB paid Worker limit) and CPU time
+  per upload; acceptable at MVP volume.
+- `POST /listings` now returns a draft; the web form must call upload and submit.
+- App UI needs thumbnail URLs and upload progress; 2 objects per image to store.
+- The R2 custom domain must be provisioned and its certificate issued before launch.
+- HEIC uploads depend on browser decoding; the picker should request JPEG/PNG/WebP
+  and fall back gracefully on iOS.
+
+**Follow-ups:** drag-and-drop reorder, per-image alt text, cover-photo control,
+admin "remove photo", Cloudflare Images if transforms/watermarking are needed.
+
+## ADR-008 — Admin moderation portal at /admin (DB-checked roles)
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented and live at https://iexchangehub.com/admin (2026-11-08)
+
+**Context:** Every new listing defaults to `pending_review`, but there is no way to
+approve it, so the marketplace cannot publish real content. Moderation is also the
+v1 trust mechanism: fake, counterfeit or stolen-device listings must be filtered
+before they appear in search. `GET /listings/:id` currently exposes non-active
+listings publicly.
+
+**Decision:** Build a role-gated admin area inside the existing Next.js app.
+
+- Route: **`/admin`**, server-rendered with `export const dynamic =
+  "force-dynamic"`, `robots: { index: false }`, and no public navigation link.
+- **Authorization:** `requireAdmin` verifies the JWT, then re-reads
+  `users.role` from D1 (single indexed lookup) instead of trusting the `role`
+  claim — the claim is stale after promotion. 401 unauthenticated, 403 not admin.
+  Promotions take effect immediately, no re-login required.
+- **Bootstrap runbook** (first admin): register normally, then
+  `wrangler d1 execute iexchange-db --remote --command "UPDATE users SET role='admin' WHERE email='<email>'"`.
+  Document this in the README; no self-serve promotion endpoint.
+- **API:**
+  - `GET /admin/listings?status=pending_review|active|rejected&page=…`
+  - `GET /admin/listings/:id` (full record + photos, any status)
+  - `PATCH /admin/listings/:id` with `{ action: "approve" | "reject", reason? }`
+  - `GET /admin/reports?status=open` and `PATCH /admin/reports/:id`
+    (`resolve` | `dismiss`) — included in v1 so reports are not ignored
+  - `GET /admin/stats` (counts: pending, active, open reports)
+- **State machine** (enforced server-side):
+  `pending_review → active | rejected`;
+  `rejected → pending_review` (seller edits and resubmits);
+  `active → sold | removed`.
+  Reject requires a reason (≤500 chars), stored in `rejection_reason` and cleared
+  on resubmit. Any decision sets `moderated_by`, `moderated_at`, `updated_at`.
+- **Public visibility rule:** `GET /listings/:id` returns `active`/`sold` to
+  everyone; `draft`, `pending_review`, `rejected` and `removed` only to the owning
+  seller or an admin (404 for everyone else, to avoid ID probing). Listing search
+  stays `active`-only. Sellers get `GET /me/listings` (all statuses) so drafts and
+  rejections are actionable, and the detail page shows `rejection_reason` to the
+  owner.
+- **Admin UI:** pending queue by default (20/page); row shows cover photo, title,
+  model, price, area, seller, age; actions Approve / Reject (reason required);
+  tabs for Active, Rejected and open Reports; approved listings appear in search
+  on the next revalidation (~30 s).
+- **Policy:** **all** listings are reviewed in v1, dealers included. Trusted-dealer
+  auto-approval is a later option.
+- **Hardening:** rate-limit `/auth/*`, uploads and admin mutations (D1 fixed-window
+  counter or a Cloudflare rule); admin mutations use the Bearer token (no
+  cookie-only admin actions).
+
+**Rationale:** A separate admin app doubles the deploy surface for no benefit at
+this scale, and one codebase keeps auth/types shared. DB-checked roles avoid the
+stale-JWT trap. A single reviewer can handle 10–20 listings/day; capacity comes
+from more admin users, not new infrastructure. Deleting rejected/removed photo
+objects (ADR-009) keeps non-public listings out of the media domain.
+
+**Consequences:**
+
+- One extra D1 read per admin request.
+- New columns (`moderated_by` FK → users `ON DELETE SET NULL`, `moderated_at`,
+  `rejection_reason`) and a migration.
+- Sellers need a "My listings" surface and a resubmit path; rejected-seller
+  notification email is a follow-up.
+- Reports moderation ships in v1 (small) rather than being deferred.
+- Admin pages must stay dynamic and unindexed; no caching of the queue.
+
+**Follow-ups:** email notifications on approve/reject, `moderation_events` audit
+table if requirements grow, second reviewer seat, abuse metrics (approval rate,
+time-to-review).
 
 ## ADR-007 — Preferred brand & domain: IExchangeHub.com
 

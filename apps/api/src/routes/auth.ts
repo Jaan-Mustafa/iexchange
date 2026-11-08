@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { loginSchema, registerSchema } from "@iexchange/shared";
+import {
+  loginSchema,
+  registerSchema,
+  updateProfileSchema,
+} from "@iexchange/shared";
 import { getDb } from "../db";
 import { users } from "../db/schema";
 import { hashPassword, verifyPassword } from "../lib/password";
@@ -18,12 +22,16 @@ function publicUser(user: {
   id: string;
   email: string | null;
   name: string | null;
+  phone: string | null;
+  showPhone: boolean;
   role: string;
 }) {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
+    phone: user.phone,
+    showPhone: user.showPhone,
     role: user.role,
   };
 }
@@ -70,7 +78,17 @@ authRoute.post("/register", async (c) => {
   setSessionCookie(c, token);
 
   return c.json(
-    { token, user: publicUser({ id, email, name: name ?? null, role: "buyer" }) },
+    {
+      token,
+      user: publicUser({
+        id,
+        email,
+        name: name ?? null,
+        phone: null,
+        showPhone: false,
+        role: "buyer",
+      }),
+    },
     201,
   );
 });
@@ -120,6 +138,49 @@ authRoute.get("/me", requireUser, async (c) => {
 
   if (!user) return c.json({ error: "unauthorized" }, 401);
   if (user.bannedAt) return c.json({ error: "account_suspended" }, 403);
+
+  return c.json({ user: publicUser(user) });
+});
+
+authRoute.patch("/me", requireUser, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = updateProfileSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      { error: "invalid_body", issues: parsed.error.flatten() },
+      400,
+    );
+  }
+
+  const db = getDb(c.env);
+  const userId = c.get("userId");
+  const { name, phone, showPhone } = parsed.data;
+
+  const update: {
+    name?: string;
+    phone?: string | null;
+    showPhone?: boolean;
+  } = {};
+
+  if (name !== undefined) update.name = name;
+  if (phone !== undefined) update.phone = phone === "" ? null : phone;
+  if (showPhone !== undefined) update.showPhone = showPhone;
+
+  if (Object.keys(update).length > 0) {
+    try {
+      await db.update(users).set(update).where(eq(users.id, userId));
+    } catch {
+      return c.json({ error: "phone_taken" }, 409);
+    }
+  }
+
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!user) return c.json({ error: "unauthorized" }, 401);
 
   return c.json({ user: publicUser(user) });
 });

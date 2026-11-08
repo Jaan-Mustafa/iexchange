@@ -7,9 +7,13 @@
   "observability": {
     "enabled": true
   },
+  "triggers": {
+    "crons": ["0 3 * * *"]
+  },
   "vars": {
     "ENVIRONMENT": "production",
-    "WEB_ORIGIN": "https://iexchangehub.com"
+    "WEB_ORIGIN": "https://iexchangehub.com",
+    "MEDIA_URL": "https://media.iexchangehub.com"
   },
   "d1_databases": [
     {

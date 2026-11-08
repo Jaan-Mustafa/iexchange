@@ -40,6 +40,13 @@ export const REPORT_REASONS = [
 ] as const;
 
 export const CONTACT_CHANNELS = ["whatsapp", "call"] as const;
+export const CONTACT_REVEALS_PER_DAY = 50;
+
+export const MAX_LISTING_IMAGES = 10;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_LISTING_IMAGE_BYTES = 50 * 1024 * 1024;
+export const IMAGE_FULL_EDGE = 1600;
+export const IMAGE_THUMB_EDGE = 400;
 
 export const CATEGORY_LABELS: Record<Category, string> = Object.fromEntries(
   CATEGORIES.map((category) => [category.slug, category.label]),

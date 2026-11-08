@@ -23,12 +23,30 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(20)
+  .refine(
+    (value) => value === "" || /^\+[1-9]\d{7,14}$/.test(value),
+    "Use international format, e.g. +919800000001",
+  );
+
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  phone: phoneSchema.optional(),
+  showPhone: z.boolean().optional(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export type AuthUser = {
   id: string;
   email: string | null;
   name: string | null;
+  phone: string | null;
+  showPhone: boolean;
   role: "buyer" | "seller" | "dealer" | "admin";
 };

@@ -84,8 +84,14 @@ if [ ! -f apps/api/.dev.vars ]; then
     echo "ENVIRONMENT=development"
     echo "WEB_ORIGIN=http://localhost:$WEB_PORT"
     echo "JWT_SECRET=$secret"
+    echo "MEDIA_URL=http://127.0.0.1:$API_PORT/media"
   } >apps/api/.dev.vars
   ok "Wrote apps/api/.dev.vars (gitignored)"
+fi
+
+if ! grep -q '^MEDIA_URL=' apps/api/.dev.vars; then
+  echo "MEDIA_URL=http://127.0.0.1:$API_PORT/media" >>apps/api/.dev.vars
+  ok "Added local MEDIA_URL to apps/api/.dev.vars"
 fi
 
 require_port_free "$API_PORT" "api"

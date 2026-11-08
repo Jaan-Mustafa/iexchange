@@ -87,27 +87,33 @@ flowchart TD
   B -- no --> C[Disabled actions + reason]
   B -- yes --> D{Activation Lock OFF?}
   D -- no --> E[Contact blocked + explanation]
-  D -- yes --> F[Tap Chat or Call]
-  F --> G{Logged in?}
+  D -- yes --> P{Seller shows phone?}
+  P -- no --> Q[Contact disabled + explanation]
+  P -- yes --> R[Masked number + sign-in gate]
+  R --> G{Logged in?}
   G -- no --> H[Auth flow F4 → return]
-  G -- yes --> I[Safety tips F11]
+  G -- yes --> F[Tap Chat or Call]
+  F --> I[Safety tips F11]
   H --> I
   I --> J[Continue]
-  J --> K[Log contact_event]
+  J --> K[Reveal number + log contact_event]
   K --> L[Open WhatsApp deep link / tel:]
 ```
 
 **Steps**
 1. Buyer opens a listing: gallery, price, trust badges, specs, seller card, map.
-2. Contact buttons are disabled if the listing is sold, removed, suspended, or
-   Activation Lock is ON.
-3. First contact shows safety tips (once per session per listing).
-4. Auth gate if anonymous → return to the same listing.
-5. `contact_event` recorded, then WhatsApp/call opens.
+2. Contact buttons are disabled if the listing is sold, removed, suspended,
+   Activation Lock is ON, or the seller has hidden their phone.
+3. Anonymous visitors see a masked number; an account is required to reveal it.
+4. First contact shows safety tips (once per session per listing).
+5. Auth gate if anonymous → return to the same listing.
+6. The reveal is rate-limited (50/day per user), `contact_event` is recorded, then
+   WhatsApp/call opens.
 
 **Edge cases**
 - Listing sold between view and tap → show "This item is no longer available" and
   suggest similar listings.
+- Daily reveal limit reached → "Try again tomorrow"; no number is returned.
 - Seller has no phone/WhatsApp → hide that channel.
 - Repeat contacts within the session → skip safety modal, still log events.
 

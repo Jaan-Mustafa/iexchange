@@ -99,8 +99,9 @@ secret (`wrangler secret put JWT_SECRET`), never a committed var.
 
 ## Status
 
-Deployed on Cloudflare: `iexchangehub.com` (web) + `api.iexchangehub.com` (API),
-D1 schema applied, email/password auth with JWT working end-to-end.
-Built: listings API, home, search, listing detail, post-ad form, dealer storefront,
-static flows. Next: email verification + password reset, R2 photo upload,
-admin moderation, seed/demo listings for launch.
+Deployed on Cloudflare: `iexchangehub.com` (web), `api.iexchangehub.com` (API)
+and `media.iexchangehub.com` (R2 photos), D1 schema applied, email/password auth
+with JWT working end-to-end. Built: listings API, home, search, listing detail,
+dealer storefront, static flows, admin moderation (`/admin`), and photo uploads
+(draft → upload → submit, server-side WebP re-encode with EXIF removal).
+Next: seller dashboard, email verification + password reset, seed/demo listings.

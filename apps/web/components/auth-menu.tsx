@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LogOut, User } from "lucide-react";
+import { LogOut, Settings, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchMe, getToken, logout, type AuthUser } from "@/lib/auth";
 
@@ -54,6 +54,11 @@ export function AuthMenu() {
       <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">
         {user.name ?? user.email}
       </span>
+      <Button asChild variant="ghost" size="icon">
+        <Link href="/account" aria-label="Account settings">
+          <Settings className="h-4 w-4" />
+        </Link>
+      </Button>
       <Button
         variant="ghost"
         size="icon"

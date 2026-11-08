@@ -136,8 +136,13 @@ post-deal feedback.
 
 ### 7.4 Contact
 - v1: WhatsApp deep link + `tel:` call link.
-- Both log a `contact_event` (listing, channel, timestamp, user or anonymous id).
-- Contact is auth-gated to reduce spam; anonymous users are routed through login.
+- Phone visibility is opt-in (`users.show_phone`, default off). Sellers set it in
+  `/account`; hidden listings expose no contact action until in-app chat ships.
+- Public listing data only includes a masked preview (`+91 98••••••11`). The full
+  number is returned only by the authenticated contact endpoint, capped at 50
+  reveals per user per 24 hours.
+- Both channels log a `contact_event` (listing, channel, timestamp, user id).
+- Contact is auth-gated; anonymous users see the mask and are routed through login.
 
 ### 7.5 Trust & safety
 - A verified account is required to post; email verification is a follow-up milestone.

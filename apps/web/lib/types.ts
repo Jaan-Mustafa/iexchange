@@ -1,3 +1,10 @@
+export type ListingImage = {
+  id: string;
+  url: string;
+  thumbUrl: string;
+  sortOrder: number;
+};
+
 export type Listing = {
   id: string;
   sellerId: string;
@@ -18,13 +25,15 @@ export type Listing = {
   status: string;
   createdAt: number | null;
   updatedAt: number | null;
-  images: string[];
+  images: ListingImage[];
 };
 
 export type Seller = {
   id: string;
   name: string | null;
-  phone: string;
+  phone: string | null;
+  phoneVisible: boolean;
+  phoneMasked: string | null;
   role: string;
   verifiedAt: number | null;
   dealer: { slug: string; shopName: string } | null;

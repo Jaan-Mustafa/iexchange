@@ -40,8 +40,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
         {listing.images[0] ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={listing.images[0]}
-            alt={listing.title}
+            src={listing.images[0].thumbUrl}
+            alt={`${listing.title} – photo 1`}
             className="h-full w-full object-cover"
             loading="lazy"
           />

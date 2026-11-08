@@ -92,7 +92,9 @@ export async function getListing(id: string): Promise<ListingDetail | null> {
       seller: {
         id: fallback.sellerId,
         name: "SP Road Gadgets",
-        phone: "+919800000001",
+        phone: null,
+        phoneVisible: true,
+        phoneMasked: "+91 98••••••••01",
         role: "dealer",
         verifiedAt: 1761667200,
         dealer: { slug: "sp-road-gadgets", shopName: "SP Road Gadgets" },

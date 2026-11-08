@@ -23,12 +23,12 @@ Kill criteria — if not met in 3 weeks, stop or pivot:
 - [ ] Monorepo scaffold (Next.js + Hono + Drizzle + D1)
 - [x] Email + password auth + JWT session
 - [ ] Post a listing (photos to R2, serial, battery health, condition)
-- [ ] Listing feed + filters (model, price, city, condition)
-- [ ] Listing detail page with SEO metadata + structured data
-- [ ] WhatsApp / call contact with tracked click events
-- [ ] Report listing + admin moderation queue
+- [x] Listing feed + filters (model, price, city, condition)
+- [x] Listing detail page with SEO metadata + structured data
+- [x] WhatsApp / call contact with tracked click events
+- [x] Report listing + admin moderation queue
 - [ ] Verified seller badge
-- [ ] Deploy to Cloudflare Workers
+- [x] Deploy to Cloudflare Workers
 
 ## Phase 2 — Traction
 

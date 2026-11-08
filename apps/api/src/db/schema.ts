@@ -20,6 +20,9 @@ export const users = sqliteTable(
     role: text("role", { enum: ["buyer", "seller", "dealer", "admin"] })
       .notNull()
       .default("buyer"),
+    showPhone: integer("show_phone", { mode: "boolean" })
+      .notNull()
+      .default(false),
     verifiedAt: integer("verified_at", { mode: "timestamp" }),
     bannedAt: integer("banned_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" })
@@ -99,6 +102,11 @@ export const listings = sqliteTable(
     })
       .notNull()
       .default("pending_review"),
+    moderatedBy: text("moderated_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    moderatedAt: integer("moderated_at", { mode: "timestamp" }),
+    rejectionReason: text("rejection_reason"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(now),
@@ -196,4 +204,20 @@ export const contactEvents = sqliteTable(
       .default(now),
   },
   (table) => [index("contact_events_listing_idx").on(table.listingId)],
+);
+
+export const uploadEvents = sqliteTable(
+  "upload_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    index("upload_events_user_idx").on(table.userId, table.createdAt),
+  ],
 );

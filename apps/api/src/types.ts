@@ -4,6 +4,7 @@ export type Bindings = {
   ENVIRONMENT: string;
   WEB_ORIGIN: string;
   JWT_SECRET: string;
+  MEDIA_URL?: string;
 };
 
 export type Variables = {
@@ -13,6 +14,13 @@ export type Variables = {
 export type AppEnv = {
   Bindings: Bindings;
   Variables: Variables;
+};
+
+export type ListingImageResponse = {
+  id: string;
+  url: string;
+  thumbUrl: string;
+  sortOrder: number;
 };
 
 export type ListingResponse = {
@@ -35,5 +43,5 @@ export type ListingResponse = {
   status: string;
   createdAt: number | null;
   updatedAt: number | null;
-  images: string[];
+  images: ListingImageResponse[];
 };

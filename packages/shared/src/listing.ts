@@ -5,6 +5,7 @@ import {
   CONDITIONS,
   CONTACT_CHANNELS,
   LISTING_STATUSES,
+  MAX_LISTING_IMAGES,
   REPORT_REASONS,
 } from "./constants";
 
@@ -41,11 +42,15 @@ export const createListingSchema = z.object({
   activationLockFree: z.boolean().default(true),
   hasBill: z.boolean().default(false),
   hasWarranty: z.boolean().default(false),
-  imageKeys: z.array(z.string().min(1)).max(10).default([]),
 });
 
-export const updateListingSchema = createListingSchema.partial().extend({
-  status: listingStatusSchema.optional(),
+export const updateListingSchema = createListingSchema.partial();
+
+export const imageOrderSchema = z.object({
+  imageIds: z
+    .array(z.string().min(1))
+    .min(1)
+    .max(MAX_LISTING_IMAGES),
 });
 
 export const listingQuerySchema = z.object({
@@ -78,3 +83,4 @@ export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 export type ListingQuery = z.infer<typeof listingQuerySchema>;
 export type ReportInput = z.infer<typeof reportSchema>;
 export type ContactInput = z.infer<typeof contactSchema>;
+export type ImageOrderInput = z.infer<typeof imageOrderSchema>;

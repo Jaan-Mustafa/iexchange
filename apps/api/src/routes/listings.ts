@@ -2,9 +2,13 @@ import { and, asc, desc, eq, gte, inArray, like, lte, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import {
+  CONTACT_REVEALS_PER_DAY,
   contactSchema,
   createListingSchema,
+  imageOrderSchema,
   listingQuerySchema,
+  MAX_IMAGE_BYTES,
+  MAX_LISTING_IMAGES,
   reportSchema,
   updateListingSchema,
 } from "@iexchange/shared";
@@ -15,14 +19,26 @@ import {
   listingImages,
   listings,
   reports,
+  uploadEvents,
   users,
 } from "../db/schema";
 import { getCookie } from "hono/cookie";
+import {
+  detectImageType,
+  pixelLimitIssues,
+  processImage,
+  readDimensions,
+} from "../lib/image";
+import { deleteMediaKeys, imageUrls, thumbKey } from "../lib/media";
+import { maskPhone } from "../lib/phone";
 import { readToken, SESSION_COOKIE } from "../lib/session";
 import { requireUser } from "../middleware/auth";
-import type { AppEnv, ListingResponse } from "../types";
+import type { AppEnv, ListingImageResponse, ListingResponse } from "../types";
 
 export const listingsRoute = new Hono<AppEnv>();
+
+const UPLOAD_LIMIT_PER_HOUR = 60;
+const EDITABLE_STATUSES = ["draft", "pending_review", "rejected"] as const;
 
 async function optionalUserId(c: Context<AppEnv>): Promise<string | null> {
   if (!c.env.JWT_SECRET) return null;
@@ -43,16 +59,63 @@ function toIsoSeconds(value: Date | null): number | null {
   return value ? Math.floor(value.getTime() / 1000) : null;
 }
 
+function serializeImages(
+  c: Context<AppEnv>,
+  rows: (typeof listingImages.$inferSelect)[],
+): ListingImageResponse[] {
+  return [...rows]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((image) => ({
+      id: image.id,
+      sortOrder: image.sortOrder,
+      ...imageUrls(c.env, image.r2Key),
+    }));
+}
+
 function serialize(
+  c: Context<AppEnv>,
   row: typeof listings.$inferSelect,
-  images: string[],
+  images: (typeof listingImages.$inferSelect)[],
 ): ListingResponse {
   return {
     ...row,
     createdAt: toIsoSeconds(row.createdAt),
     updatedAt: toIsoSeconds(row.updatedAt),
-    images,
+    images: serializeImages(c, images),
   };
+}
+
+async function isAdmin(
+  c: Context<AppEnv>,
+  userId: string,
+): Promise<boolean> {
+  const db = getDb(c.env);
+  const [user] = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return user?.role === "admin";
+}
+
+async function canManageListing(
+  c: Context<AppEnv>,
+  userId: string,
+  sellerId: string,
+): Promise<boolean> {
+  return userId === sellerId || (await isAdmin(c, userId));
+}
+
+async function loadImages(
+  c: Context<AppEnv>,
+  listingId: string,
+): Promise<(typeof listingImages.$inferSelect)[]> {
+  const db = getDb(c.env);
+  return db
+    .select()
+    .from(listingImages)
+    .where(eq(listingImages.listingId, listingId))
+    .orderBy(asc(listingImages.sortOrder));
 }
 
 listingsRoute.get("/", async (c) => {
@@ -119,12 +182,13 @@ listingsRoute.get("/", async (c) => {
         .select()
         .from(listingImages)
         .where(inArray(listingImages.listingId, ids))
+        .orderBy(asc(listingImages.sortOrder))
     : [];
 
-  const imagesByListing = new Map<string, string[]>();
+  const imagesByListing = new Map<string, (typeof listingImages.$inferSelect)[]>();
   for (const image of images) {
     const list = imagesByListing.get(image.listingId) ?? [];
-    list.push(image.r2Key);
+    list.push(image);
     imagesByListing.set(image.listingId, list);
   }
 
@@ -132,7 +196,7 @@ listingsRoute.get("/", async (c) => {
 
   return c.json({
     items: rows.map((row) =>
-      serialize(row, imagesByListing.get(row.id) ?? []),
+      serialize(c, row, imagesByListing.get(row.id) ?? []),
     ),
     total,
     page: query.page,
@@ -153,16 +217,27 @@ listingsRoute.get("/:id", async (c) => {
     return c.json({ error: "not_found" }, 404);
   }
 
-  const images = await db
-    .select()
-    .from(listingImages)
-    .where(eq(listingImages.listingId, row.id));
+  if (row.status !== "active" && row.status !== "sold") {
+    const viewerId = await optionalUserId(c);
+    let allowed = viewerId === row.sellerId;
+
+    if (!allowed && viewerId) {
+      allowed = await isAdmin(c, viewerId);
+    }
+
+    if (!allowed) {
+      return c.json({ error: "not_found" }, 404);
+    }
+  }
+
+  const images = await loadImages(c, row.id);
 
   const [seller] = await db
     .select({
       id: users.id,
       name: users.name,
       phone: users.phone,
+      showPhone: users.showPhone,
       role: users.role,
       verifiedAt: users.verifiedAt,
     })
@@ -176,11 +251,19 @@ listingsRoute.get("/:id", async (c) => {
     .where(eq(dealers.userId, row.sellerId))
     .limit(1);
 
+  const phoneVisible = Boolean(seller?.showPhone && seller.phone);
+
   return c.json({
-    ...serialize(row, images.map((image) => image.r2Key)),
+    ...serialize(c, row, images),
     seller: seller
       ? {
-          ...seller,
+          id: seller.id,
+          name: seller.name,
+          role: seller.role,
+          phone: null,
+          phoneVisible,
+          phoneMasked:
+            phoneVisible && seller.phone ? maskPhone(seller.phone) : null,
           verifiedAt: toIsoSeconds(seller.verifiedAt),
           dealer: dealer ?? null,
         }
@@ -201,11 +284,10 @@ listingsRoute.post("/", requireUser, async (c) => {
   const input = parsed.data;
   const db = getDb(c.env);
   const id = crypto.randomUUID();
-  const sellerId = c.get("userId");
 
   await db.insert(listings).values({
     id,
-    sellerId,
+    sellerId: c.get("userId"),
     title: input.title,
     category: input.category,
     model: input.model,
@@ -220,21 +302,10 @@ listingsRoute.post("/", requireUser, async (c) => {
     activationLockFree: input.activationLockFree,
     hasBill: input.hasBill,
     hasWarranty: input.hasWarranty,
-    status: "pending_review",
+    status: "draft",
   });
 
-  if (input.imageKeys.length > 0) {
-    await db.insert(listingImages).values(
-      input.imageKeys.map((r2Key, index) => ({
-        id: crypto.randomUUID(),
-        listingId: id,
-        r2Key,
-        sortOrder: index,
-      })),
-    );
-  }
-
-  return c.json({ id, status: "pending_review" }, 201);
+  return c.json({ id, status: "draft" }, 201);
 });
 
 listingsRoute.patch("/:id", requireUser, async (c) => {
@@ -260,24 +331,280 @@ listingsRoute.patch("/:id", requireUser, async (c) => {
     return c.json({ error: "forbidden" }, 403);
   }
 
-  const { imageKeys, ...fields } = parsed.data;
+  if (!EDITABLE_STATUSES.includes(existing.status as "draft")) {
+    return c.json({ error: "invalid_state", status: existing.status }, 409);
+  }
+
   await db
     .update(listings)
-    .set({ ...fields, updatedAt: new Date() })
+    .set({ ...parsed.data, updatedAt: new Date() })
     .where(eq(listings.id, id));
 
-  if (imageKeys) {
-    await db.delete(listingImages).where(eq(listingImages.listingId, id));
-    if (imageKeys.length > 0) {
-      await db.insert(listingImages).values(
-        imageKeys.map((r2Key, index) => ({
-          id: crypto.randomUUID(),
-          listingId: id,
-          r2Key,
-          sortOrder: index,
-        })),
-      );
-    }
+  return c.json({ ok: true, status: existing.status });
+});
+
+listingsRoute.post("/:id/submit", requireUser, async (c) => {
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const [existing] = await db
+    .select()
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!existing) return c.json({ error: "not_found" }, 404);
+  if (existing.sellerId !== c.get("userId")) {
+    return c.json({ error: "forbidden" }, 403);
+  }
+  if (existing.status !== "draft" && existing.status !== "rejected") {
+    return c.json({ error: "invalid_state", status: existing.status }, 409);
+  }
+
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(listingImages)
+    .where(eq(listingImages.listingId, id));
+
+  const incomplete =
+    existing.title.trim().length < 5 ||
+    !existing.model.trim() ||
+    !existing.price ||
+    !existing.category ||
+    !existing.condition ||
+    !existing.city;
+
+  if (incomplete || Number(count) === 0) {
+    return c.json(
+      {
+        error: "listing_incomplete",
+        missingImages: Number(count) === 0,
+        missingFields: incomplete,
+      },
+      400,
+    );
+  }
+
+  const now = new Date();
+  await db
+    .update(listings)
+    .set({
+      status: "pending_review",
+      rejectionReason: null,
+      moderatedBy: null,
+      moderatedAt: null,
+      updatedAt: now,
+    })
+    .where(eq(listings.id, id));
+
+  return c.json({ ok: true, status: "pending_review" });
+});
+
+listingsRoute.post("/:id/images", requireUser, async (c) => {
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const userId = c.get("userId");
+
+  const [listing] = await db
+    .select({
+      id: listings.id,
+      sellerId: listings.sellerId,
+      status: listings.status,
+    })
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!listing) return c.json({ error: "not_found" }, 404);
+  if (!(await canManageListing(c, userId, listing.sellerId))) {
+    return c.json({ error: "forbidden" }, 403);
+  }
+  if (!EDITABLE_STATUSES.includes(listing.status as "draft")) {
+    return c.json({ error: "invalid_state", status: listing.status }, 409);
+  }
+
+  const [{ count, maxOrder }] = await db
+    .select({
+      count: sql<number>`count(*)`,
+      maxOrder: sql<number | null>`max(${listingImages.sortOrder})`,
+    })
+    .from(listingImages)
+    .where(eq(listingImages.listingId, id));
+
+  if (Number(count) >= MAX_LISTING_IMAGES) {
+    return c.json({ error: "too_many_images" }, 400);
+  }
+
+  const nextOrder = maxOrder === null ? 0 : Number(maxOrder) + 1;
+
+  const [{ recent }] = await db
+    .select({ recent: sql<number>`count(*)` })
+    .from(uploadEvents)
+    .where(
+      and(
+        eq(uploadEvents.userId, userId),
+        gte(uploadEvents.createdAt, new Date(Date.now() - 60 * 60 * 1000)),
+      ),
+    );
+
+  if (Number(recent) >= UPLOAD_LIMIT_PER_HOUR) {
+    return c.json({ error: "rate_limited" }, 429);
+  }
+
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) {
+    return c.json({ error: "invalid_form" }, 400);
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return c.json({ error: "image_too_large" }, 413);
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = detectImageType(bytes);
+  if (!type) {
+    return c.json({ error: "invalid_image" }, 415);
+  }
+
+  if (pixelLimitIssues(readDimensions(bytes, type))) {
+    return c.json({ error: "image_too_large" }, 413);
+  }
+
+  let processed;
+  try {
+    processed = processImage(bytes);
+  } catch {
+    return c.json({ error: "invalid_image" }, 415);
+  }
+
+  const imageId = crypto.randomUUID();
+  const r2Key = `listings/${id}/${imageId}.webp`;
+  const thumbR2Key = thumbKey(r2Key);
+  const cacheControl = "public, max-age=3600";
+
+  try {
+    await Promise.all([
+      c.env.BUCKET.put(r2Key, processed.full, {
+        httpMetadata: {
+          contentType: "image/webp",
+          cacheControl,
+        },
+      }),
+      c.env.BUCKET.put(thumbR2Key, processed.thumb, {
+        httpMetadata: {
+          contentType: "image/webp",
+          cacheControl,
+        },
+      }),
+    ]);
+
+    await db.insert(listingImages).values({
+      id: imageId,
+      listingId: id,
+      r2Key,
+      sortOrder: nextOrder,
+    });
+
+    await db.insert(uploadEvents).values({
+      id: crypto.randomUUID(),
+      userId,
+    });
+  } catch (error) {
+    await deleteMediaKeys(c.env, [r2Key]).catch(() => undefined);
+    throw error;
+  }
+
+  return c.json(
+    {
+      image: {
+        id: imageId,
+        sortOrder: nextOrder,
+        ...imageUrls(c.env, r2Key),
+      },
+    },
+    201,
+  );
+});
+
+listingsRoute.delete("/:id/images/:imageId", requireUser, async (c) => {
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const imageId = c.req.param("imageId");
+
+  const [listing] = await db
+    .select({ sellerId: listings.sellerId, status: listings.status })
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!listing) return c.json({ error: "not_found" }, 404);
+  if (!(await canManageListing(c, c.get("userId"), listing.sellerId))) {
+    return c.json({ error: "forbidden" }, 403);
+  }
+  if (!EDITABLE_STATUSES.includes(listing.status as "draft")) {
+    return c.json({ error: "invalid_state", status: listing.status }, 409);
+  }
+
+  const [image] = await db
+    .select()
+    .from(listingImages)
+    .where(
+      and(eq(listingImages.id, imageId), eq(listingImages.listingId, id)),
+    )
+    .limit(1);
+
+  if (!image) return c.json({ error: "not_found" }, 404);
+
+  await deleteMediaKeys(c.env, [image.r2Key]);
+  await db.delete(listingImages).where(eq(listingImages.id, imageId));
+
+  return c.json({ ok: true });
+});
+
+listingsRoute.patch("/:id/images/order", requireUser, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = imageOrderSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      { error: "invalid_body", issues: parsed.error.flatten() },
+      400,
+    );
+  }
+
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+
+  const [listing] = await db
+    .select({ sellerId: listings.sellerId, status: listings.status })
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!listing) return c.json({ error: "not_found" }, 404);
+  if (!(await canManageListing(c, c.get("userId"), listing.sellerId))) {
+    return c.json({ error: "forbidden" }, 403);
+  }
+  if (!EDITABLE_STATUSES.includes(listing.status as "draft")) {
+    return c.json({ error: "invalid_state", status: listing.status }, 409);
+  }
+
+  const images = await loadImages(c, id);
+  const current = new Set(images.map((image) => image.id));
+  const requested = parsed.data.imageIds;
+
+  const sameSet =
+    requested.length === current.size &&
+    new Set(requested).size === requested.length &&
+    requested.every((imageId) => current.has(imageId));
+
+  if (!sameSet) {
+    return c.json({ error: "image_set_mismatch" }, 400);
+  }
+
+  for (const [index, imageId] of requested.entries()) {
+    await db
+      .update(listingImages)
+      .set({ sortOrder: index })
+      .where(eq(listingImages.id, imageId));
   }
 
   return c.json({ ok: true });
@@ -293,8 +620,14 @@ listingsRoute.post("/:id/contact", async (c) => {
   const db = getDb(c.env);
   const id = c.req.param("id");
   const [listing] = await db
-    .select({ id: listings.id, status: listings.status })
+    .select({
+      id: listings.id,
+      status: listings.status,
+      phone: users.phone,
+      showPhone: users.showPhone,
+    })
     .from(listings)
+    .innerJoin(users, eq(users.id, listings.sellerId))
     .where(eq(listings.id, id))
     .limit(1);
 
@@ -302,15 +635,37 @@ listingsRoute.post("/:id/contact", async (c) => {
   if (listing.status !== "active") {
     return c.json({ error: "listing_unavailable" }, 409);
   }
+  if (!listing.showPhone || !listing.phone) {
+    return c.json({ error: "contact_unavailable" }, 409);
+  }
+
+  const userId = await optionalUserId(c);
+  if (!userId) {
+    return c.json({ error: "sign_in_required" }, 401);
+  }
+
+  const [{ recent }] = await db
+    .select({ recent: sql<number>`count(*)` })
+    .from(contactEvents)
+    .where(
+      and(
+        eq(contactEvents.userId, userId),
+        gte(contactEvents.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000)),
+      ),
+    );
+
+  if (Number(recent) >= CONTACT_REVEALS_PER_DAY) {
+    return c.json({ error: "contact_limit_reached" }, 429);
+  }
 
   await db.insert(contactEvents).values({
     id: crypto.randomUUID(),
     listingId: id,
-    userId: await optionalUserId(c),
+    userId,
     channel: parsed.data.channel,
   });
 
-  return c.json({ ok: true });
+  return c.json({ ok: true, phone: listing.phone });
 });
 
 listingsRoute.post("/:id/report", async (c) => {

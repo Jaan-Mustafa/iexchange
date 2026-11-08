@@ -21,3 +21,5 @@ VALUES
   ('seed-listing-6', 'seed-dealer-1', 'Apple Watch Series 9 45mm GPS', 'watches', 'Apple Watch Series 9', '45mm', 'Midnight', 'like_new', 27500, 'Sealed accessory, watch mint condition.', 'Bangalore', 'Rajajinagar', 100, 1, 1, 1, 'active', unixepoch() - 21600, unixepoch() - 21600),
   ('seed-listing-7', 'seed-seller-1', 'AirPods Pro 2 (USB-C)', 'airpods', 'AirPods Pro 2', NULL, 'White', 'excellent', 15900, 'Bought 4 months ago. All tips included.', 'Bangalore', 'Bellandur', 100, 1, 1, 1, 'active', unixepoch() - 25200, unixepoch() - 25200)
 ON CONFLICT(id) DO NOTHING;
+
+UPDATE users SET show_phone = 1 WHERE id IN ('seed-dealer-1', 'seed-seller-1');

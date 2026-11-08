@@ -2,9 +2,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import type { AppEnv } from "./types";
+import { adminRoute } from "./routes/admin";
 import { authRoute } from "./routes/auth";
 import { dealersRoute } from "./routes/dealers";
+import { cleanupAbandonedDrafts, cleanupOrphanObjects } from "./lib/cleanup";
 import { listingsRoute } from "./routes/listings";
+import { meRoute } from "./routes/me";
 
 const app = new Hono<AppEnv>();
 
@@ -28,9 +31,33 @@ app.get("/health", (c) =>
   c.json({ ok: true, service: "iexchange-api", env: c.env.ENVIRONMENT }),
 );
 
+app.get("/media/*", async (c) => {
+  const key = decodeURIComponent(
+    new URL(c.req.url).pathname.replace(/^\/media\//, ""),
+  );
+
+  if (!key.startsWith("listings/") || key.includes("..")) {
+    return c.json({ error: "not_found" }, 404);
+  }
+
+  const object = await c.env.BUCKET.get(key);
+  if (!object) return c.json({ error: "not_found" }, 404);
+
+  return new Response(object.body, {
+    headers: {
+      "content-type": object.httpMetadata?.contentType ?? "image/webp",
+      "cache-control":
+        object.httpMetadata?.cacheControl ?? "public, max-age=3600",
+      etag: object.httpEtag,
+    },
+  });
+});
+
 app.route("/listings", listingsRoute);
 app.route("/dealers", dealersRoute);
 app.route("/auth", authRoute);
+app.route("/admin", adminRoute);
+app.route("/me", meRoute);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
@@ -39,5 +66,21 @@ app.onError((error, c) => {
   return c.json({ error: "internal_error" }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled: async (
+    _controller: ScheduledController,
+    env: AppEnv["Bindings"],
+    ctx: ExecutionContext,
+  ) => {
+    ctx.waitUntil(
+      (async () => {
+        const drafts = await cleanupAbandonedDrafts(env);
+        const orphans = await cleanupOrphanObjects(env);
+        console.log("media_cleanup", { drafts, orphans });
+      })(),
+    );
+  },
+} satisfies ExportedHandler<AppEnv["Bindings"]>;
+
 export type AppType = typeof app;

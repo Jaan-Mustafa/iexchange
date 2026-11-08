@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { CONDITION_LABELS } from "@iexchange/shared";
 import { ContactActions } from "@/components/contact-actions";
+import { ListingGallery } from "@/components/listing-gallery";
 import { PageShell } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { getListing } from "@/lib/api";
@@ -48,6 +49,7 @@ export default async function ListingPage({ params }: { params: Params }) {
     CONDITION_LABELS[listing.condition] ?? listing.condition;
   const contactable =
     listing.status === "active" && listing.activationLockFree !== false;
+  const phoneVisible = contactable && Boolean(listing.seller?.phoneVisible);
   const sellerName = listing.seller?.name ?? "IExchange seller";
 
   const specs = [
@@ -92,15 +94,8 @@ export default async function ListingPage({ params }: { params: Params }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-border bg-surface">
-            <div className="flex h-full w-full items-center justify-center">
-              <div className="text-center">
-                <Store className="mx-auto h-12 w-12 text-muted-foreground/25" />
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Photos coming soon
-                </p>
-              </div>
-            </div>
+          {listing.images.length > 0 ? (
+            <ListingGallery images={listing.images} title={listing.title}>
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
               <Badge variant="verified">
                 <ShieldCheck className="h-3 w-3" />
@@ -119,7 +114,37 @@ export default async function ListingPage({ params }: { params: Params }) {
                 </Badge>
               )}
             </div>
-          </div>
+            </ListingGallery>
+          ) : (
+            <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-border bg-surface">
+              <div className="flex h-full w-full items-center justify-center">
+                <div className="text-center">
+                  <Store className="mx-auto h-12 w-12 text-muted-foreground/25" />
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    No photos yet
+                  </p>
+                </div>
+              </div>
+            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+              <Badge variant="verified">
+                <ShieldCheck className="h-3 w-3" />
+                Verified
+              </Badge>
+              {listing.batteryHealth !== null && (
+                <Badge variant="success">
+                  <BatteryFull className="h-3 w-3" />
+                  Battery {listing.batteryHealth}%
+                </Badge>
+              )}
+              {listing.activationLockFree && (
+                <Badge variant="success">
+                  <Lock className="h-3 w-3" />
+                  Unlocked
+                </Badge>
+              )}
+            </div>
+            </div>
+          )}
 
           <div className="space-y-4">
             <div>
@@ -192,17 +217,17 @@ export default async function ListingPage({ params }: { params: Params }) {
             <div className="mt-4">
               <ContactActions
                 listingId={listing.id}
-                phone={contactable ? (listing.seller?.phone ?? null) : null}
+                phoneVisible={phoneVisible}
+                phoneMasked={listing.seller?.phoneMasked ?? null}
                 title={listing.title}
                 price={listing.price}
+                disabledReason={
+                  contactable
+                    ? undefined
+                    : "Contact is unavailable for this listing."
+                }
               />
             </div>
-
-            {!contactable && (
-              <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
-                Contact is unavailable for this listing.
-              </p>
-            )}
           </div>
 
           <div className="rounded-card border border-border p-4">

@@ -8,6 +8,27 @@
       "when": 1793507576793,
       "tag": "0000_lean_sinister_six",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794122690608,
+      "tag": "0001_greedy_marten_broadcloak",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794129976622,
+      "tag": "0002_left_elektra",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1794134194802,
+      "tag": "0003_pink_miracleman",
+      "breakpoints": true
     }
   ]
 }
