@@ -1,4 +1,15 @@
-import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  like,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getDb } from "../db";
@@ -29,8 +40,42 @@ const statusQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
+const removeListingSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+const userQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+const userActionSchema = z.object({
+  action: z.enum(["ban", "unban"]),
+});
+
 function toIsoSeconds(value: Date | null): number | null {
   return value ? Math.floor(value.getTime() / 1000) : null;
+}
+
+async function purgeListingMedia(
+  env: AppEnv["Bindings"],
+  db: ReturnType<typeof getDb>,
+  listingIds: string[],
+): Promise<void> {
+  if (listingIds.length === 0) return;
+
+  const images = await db
+    .select({ r2Key: listingImages.r2Key })
+    .from(listingImages)
+    .where(inArray(listingImages.listingId, listingIds));
+
+  await deleteMediaKeys(
+    env,
+    images.map((image) => image.r2Key),
+  );
+  await db
+    .delete(listingImages)
+    .where(inArray(listingImages.listingId, listingIds));
 }
 
 async function imagesByListing(
@@ -250,6 +295,153 @@ adminRoute.patch("/listings/:id", async (c) => {
     id,
     status: action === "approve" ? "active" : "rejected",
   });
+});
+
+adminRoute.patch("/listings/:id/remove", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = removeListingSchema.safeParse(body ?? {});
+  if (!parsed.success) {
+    return c.json(
+      { error: "invalid_body", issues: parsed.error.flatten() },
+      400,
+    );
+  }
+
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const [existing] = await db
+    .select({ id: listings.id, status: listings.status })
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!existing) return c.json({ error: "not_found" }, 404);
+
+  if (existing.status !== "removed") {
+    const now = new Date();
+    await db
+      .update(listings)
+      .set({
+        status: "removed",
+        rejectionReason: parsed.data.reason ?? null,
+        moderatedBy: c.get("userId"),
+        moderatedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(listings.id, id));
+
+    await purgeListingMedia(c.env, db, [id]);
+
+    await db
+      .update(reports)
+      .set({ status: "resolved" })
+      .where(and(eq(reports.listingId, id), eq(reports.status, "open")));
+  }
+
+  return c.json({ ok: true, id, status: "removed" });
+});
+
+adminRoute.get("/users", async (c) => {
+  const parsed = userQuerySchema.safeParse(c.req.query());
+  if (!parsed.success) {
+    return c.json(
+      { error: "invalid_query", issues: parsed.error.flatten() },
+      400,
+    );
+  }
+
+  const { q, limit } = parsed.data;
+  const db = getDb(c.env);
+  const search = q
+    ? or(like(users.email, `%${q}%`), like(users.name, `%${q}%`))
+    : undefined;
+
+  const rows = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      name: users.name,
+      phone: users.phone,
+      role: users.role,
+      bannedAt: users.bannedAt,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(search)
+    .orderBy(desc(users.createdAt))
+    .limit(limit);
+
+  return c.json({
+    items: rows.map((row) => ({
+      ...row,
+      bannedAt: toIsoSeconds(row.bannedAt),
+      createdAt: toIsoSeconds(row.createdAt),
+    })),
+  });
+});
+
+adminRoute.patch("/users/:id", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = userActionSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      { error: "invalid_body", issues: parsed.error.flatten() },
+      400,
+    );
+  }
+
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const [target] = await db
+    .select({ id: users.id, role: users.role, bannedAt: users.bannedAt })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+
+  if (!target) return c.json({ error: "not_found" }, 404);
+  if (target.role === "admin") {
+    return c.json({ error: "admin_protected" }, 403);
+  }
+
+  if (parsed.data.action === "unban") {
+    await db.update(users).set({ bannedAt: null }).where(eq(users.id, id));
+    return c.json({ ok: true, id, banned: false });
+  }
+
+  const now = new Date();
+  await db.update(users).set({ bannedAt: now }).where(eq(users.id, id));
+
+  const owned = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(and(eq(listings.sellerId, id), ne(listings.status, "removed")));
+  const ownedIds = owned.map((row) => row.id);
+
+  if (ownedIds.length > 0) {
+    await db
+      .update(listings)
+      .set({
+        status: "removed",
+        moderatedBy: c.get("userId"),
+        moderatedAt: now,
+        updatedAt: now,
+      })
+      .where(inArray(listings.id, ownedIds));
+
+    await purgeListingMedia(c.env, db, ownedIds);
+
+    await db
+      .update(reports)
+      .set({ status: "resolved" })
+      .where(
+        and(
+          inArray(reports.listingId, ownedIds),
+          eq(reports.status, "open"),
+        ),
+      );
+  }
+
+  return c.json({ ok: true, id, banned: true, removedListings: ownedIds.length });
 });
 
 adminRoute.get("/reports", async (c) => {

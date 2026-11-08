@@ -14,6 +14,7 @@ export const users = sqliteTable(
   {
     id: text("id").primaryKey(),
     email: text("email"),
+    googleId: text("google_id"),
     phone: text("phone"),
     name: text("name"),
     passwordHash: text("password_hash"),
@@ -31,6 +32,7 @@ export const users = sqliteTable(
   },
   (table) => [
     uniqueIndex("users_email_idx").on(table.email),
+    uniqueIndex("users_google_idx").on(table.googleId),
     uniqueIndex("users_phone_idx").on(table.phone),
   ],
 );

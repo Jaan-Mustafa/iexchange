@@ -742,18 +742,41 @@ listingsRoute.post("/:id/report", async (c) => {
   const db = getDb(c.env);
   const id = c.req.param("id");
   const [listing] = await db
-    .select({ id: listings.id })
+    .select({ id: listings.id, sellerId: listings.sellerId })
     .from(listings)
     .where(eq(listings.id, id))
     .limit(1);
 
   if (!listing) return c.json({ error: "not_found" }, 404);
 
+  const reporterId = await optionalUserId(c);
+  if (reporterId === listing.sellerId) {
+    return c.json({ error: "cannot_report_own" }, 400);
+  }
+
+  if (reporterId) {
+    const [duplicate] = await db
+      .select({ id: reports.id })
+      .from(reports)
+      .where(
+        and(
+          eq(reports.listingId, id),
+          eq(reports.reporterId, reporterId),
+          eq(reports.status, "open"),
+        ),
+      )
+      .limit(1);
+
+    if (duplicate) {
+      return c.json({ error: "already_reported" }, 409);
+    }
+  }
+
   const reportId = crypto.randomUUID();
   await db.insert(reports).values({
     id: reportId,
     listingId: id,
-    reporterId: await optionalUserId(c),
+    reporterId,
     reason: parsed.data.reason,
     notes: parsed.data.notes,
   });

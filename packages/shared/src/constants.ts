@@ -39,6 +39,18 @@ export const REPORT_REASONS = [
   "other",
 ] as const;
 
+export const REPORT_REASON_LABELS: Record<
+  (typeof REPORT_REASONS)[number],
+  string
+> = {
+  counterfeit: "Counterfeit or fake",
+  stolen_or_locked: "Stolen or Activation Locked",
+  wrong_category: "Wrong category",
+  spam: "Spam or duplicate",
+  offensive: "Offensive content",
+  other: "Something else",
+};
+
 export const CONTACT_CHANNELS = ["whatsapp", "call"] as const;
 export const CONTACT_REVEALS_PER_DAY = 50;
 

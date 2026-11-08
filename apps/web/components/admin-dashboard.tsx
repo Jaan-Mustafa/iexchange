@@ -46,13 +46,24 @@ type AdminReport = {
   createdAt: number | null;
 };
 
-type TabKey = "pending" | "active" | "rejected" | "reports";
+type AdminUser = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  phone: string | null;
+  role: string;
+  bannedAt: number | null;
+  createdAt: number | null;
+};
+
+type TabKey = "pending" | "active" | "rejected" | "reports" | "users";
 
 const TABS: { key: TabKey; label: string; status?: string }[] = [
   { key: "pending", label: "Pending", status: "pending_review" },
   { key: "active", label: "Active", status: "active" },
   { key: "rejected", label: "Rejected", status: "rejected" },
   { key: "reports", label: "Reports" },
+  { key: "users", label: "Users" },
 ];
 
 const PAGE_SIZE = 20;
@@ -82,6 +93,9 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [listings, setListings] = useState<AdminListing[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
+  const [usersList, setUsersList] = useState<AdminUser[]>([]);
+  const [userQuery, setUserQuery] = useState("");
+  const [userSearch, setUserSearch] = useState("");
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -120,44 +134,56 @@ export function AdminDashboard() {
     setBusy("load");
 
     try {
-      const [statsData, listData] = await Promise.all([
-        apiFetch("/admin/stats") as Promise<AdminStats>,
-        tab === "reports"
-          ? (apiFetch("/admin/reports?status=open") as Promise<{
-              items: AdminReport[];
-            }>)
-          : (apiFetch(
-              `/admin/listings?status=${
-                TABS.find((item) => item.key === tab)?.status
-              }&page=${page}&limit=${PAGE_SIZE}`,
-            ) as Promise<{
-              items: AdminListing[];
-              total: number;
-              hasMore: boolean;
-            }>),
-      ]);
+      const statsPromise = apiFetch("/admin/stats") as Promise<AdminStats>;
 
-      setStats(statsData);
       if (tab === "reports") {
-        setReports((listData as { items: AdminReport[] }).items);
+        const [statsData, listData] = await Promise.all([
+          statsPromise,
+          apiFetch("/admin/reports?status=open") as Promise<{
+            items: AdminReport[];
+          }>,
+        ]);
+        setStats(statsData);
+        setReports(listData.items);
         setHasMore(false);
-        setTotal((listData as { items: AdminReport[] }).items.length);
+        setTotal(listData.items.length);
+      } else if (tab === "users") {
+        const [statsData, listData] = await Promise.all([
+          statsPromise,
+          apiFetch(
+            `/admin/users?limit=100${
+              userSearch ? `&q=${encodeURIComponent(userSearch)}` : ""
+            }`,
+          ) as Promise<{ items: AdminUser[] }>,
+        ]);
+        setStats(statsData);
+        setUsersList(listData.items);
+        setHasMore(false);
+        setTotal(listData.items.length);
       } else {
-        const data = listData as {
-          items: AdminListing[];
-          total: number;
-          hasMore: boolean;
-        };
-        setListings(data.items);
-        setTotal(data.total);
-        setHasMore(data.hasMore);
+        const [statsData, listData] = await Promise.all([
+          statsPromise,
+          apiFetch(
+            `/admin/listings?status=${
+              TABS.find((item) => item.key === tab)?.status
+            }&page=${page}&limit=${PAGE_SIZE}`,
+          ) as Promise<{
+            items: AdminListing[];
+            total: number;
+            hasMore: boolean;
+          }>,
+        ]);
+        setStats(statsData);
+        setListings(listData.items);
+        setTotal(listData.total);
+        setHasMore(listData.hasMore);
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "request_failed");
     } finally {
       setBusy(null);
     }
-  }, [page, state, tab]);
+  }, [page, state, tab, userSearch]);
 
   useEffect(() => {
     void load();
@@ -175,6 +201,55 @@ export function AdminDashboard() {
       });
       setRejectingId(null);
       setReason("");
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "request_failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removeListing(id: string) {
+    if (
+      !window.confirm(
+        "Remove this listing? Its photos will be deleted and it will disappear from search.",
+      )
+    ) {
+      return;
+    }
+
+    setBusy(id);
+    setError(null);
+    try {
+      await apiFetch(`/admin/listings/${id}/remove`, {
+        method: "PATCH",
+        body: "{}",
+      });
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "request_failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function setUserBan(id: string, action: "ban" | "unban") {
+    if (
+      action === "ban" &&
+      !window.confirm(
+        "Ban this user? They will be signed out and all their listings removed.",
+      )
+    ) {
+      return;
+    }
+
+    setBusy(id);
+    setError(null);
+    try {
+      await apiFetch(`/admin/users/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ action }),
+      });
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "request_failed");
@@ -284,6 +359,18 @@ export function AdminDashboard() {
           busy={busy}
           onAction={resolveReport}
         />
+      ) : tab === "users" ? (
+        <UsersList
+          users={usersList}
+          query={userQuery}
+          busy={busy}
+          onQuery={setUserQuery}
+          onSearch={() => {
+            setPage(1);
+            setUserSearch(userQuery.trim());
+          }}
+          onAction={setUserBan}
+        />
       ) : (
         <ListingsList
           listings={listings}
@@ -300,10 +387,11 @@ export function AdminDashboard() {
             setReason("");
           }}
           onDecide={decide}
+          onRemove={removeListing}
         />
       )}
 
-      {tab !== "reports" && total > PAGE_SIZE && (
+      {tab !== "reports" && tab !== "users" && total > PAGE_SIZE && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">
             Page {page} · {total} total
@@ -341,6 +429,7 @@ function ListingsList({
   onStartReject,
   onCancelReject,
   onDecide,
+  onRemove,
 }: {
   listings: AdminListing[];
   busy: string | null;
@@ -350,6 +439,7 @@ function ListingsList({
   onStartReject: (id: string) => void;
   onCancelReject: () => void;
   onDecide: (id: string, action: "approve" | "reject") => void;
+  onRemove: (id: string) => void;
 }) {
   if (listings.length === 0) {
     return (
@@ -422,6 +512,27 @@ function ListingsList({
                   onClick={() => onStartReject(listing.id)}
                 >
                   Reject
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy === listing.id}
+                  onClick={() => onRemove(listing.id)}
+                >
+                  Remove
+                </Button>
+              </div>
+            )}
+
+            {listing.status === "active" && (
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy === listing.id}
+                  onClick={() => onRemove(listing.id)}
+                >
+                  Remove
                 </Button>
               </div>
             )}
@@ -513,5 +624,92 @@ function ReportsList({
         </li>
       ))}
     </ul>
+  );
+}
+
+function UsersList({
+  users,
+  query,
+  busy,
+  onQuery,
+  onSearch,
+  onAction,
+}: {
+  users: AdminUser[];
+  query: string;
+  busy: string | null;
+  onQuery: (value: string) => void;
+  onSearch: () => void;
+  onAction: (id: string, action: "ban" | "unban") => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSearch();
+        }}
+        className="flex gap-2"
+      >
+        <input
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+          placeholder="Search email or name"
+          className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand"
+        />
+        <Button type="submit" size="sm" variant="outline">
+          Search
+        </Button>
+      </form>
+
+      {users.length === 0 ? (
+        <p className="rounded-card border border-border p-8 text-center text-sm text-muted-foreground">
+          No users found.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border rounded-card border border-border">
+          {users.map((user) => (
+            <li
+              key={user.id}
+              className="flex flex-wrap items-start justify-between gap-3 p-4"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate font-medium">
+                    {user.name ?? user.email ?? user.id.slice(0, 8)}
+                  </p>
+                  <Badge variant="outline">{user.role}</Badge>
+                  {user.bannedAt && <Badge variant="danger">Banned</Badge>}
+                </div>
+                <p className="truncate text-sm text-muted-foreground">
+                  {user.email ?? "no email"}
+                  {user.phone ? ` · ${user.phone}` : ""}
+                  {user.createdAt ? ` · joined ${timeAgo(user.createdAt)}` : ""}
+                </p>
+              </div>
+
+              {user.role !== "admin" && (
+                <Button
+                  size="sm"
+                  variant={user.bannedAt ? "outline" : "destructive"}
+                  disabled={busy === user.id}
+                  onClick={() =>
+                    onAction(user.id, user.bannedAt ? "unban" : "ban")
+                  }
+                >
+                  {busy === user.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : user.bannedAt ? (
+                    "Unban"
+                  ) : (
+                    "Ban"
+                  )}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -5,6 +5,8 @@ export type Bindings = {
   WEB_ORIGIN: string;
   JWT_SECRET: string;
   MEDIA_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 };
 
 export type Variables = {

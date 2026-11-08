@@ -1,3 +1,43 @@
+## ADR-011 — Google sign-in (OAuth 2.0, linked by verified email)
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented (2026-11-08)
+
+**Context:** Contacting a seller requires an account, so sign-up friction directly
+hurts the main conversion path. Email/password needs verification and password
+reset work, and Google accounts are already verified.
+
+**Decision:**
+
+1. **Google as an additional sign-in method**, not a replacement. Email/password
+   stays for existing users and fallback.
+2. **Authorization code flow with PKCE** and a random `state` stored in a
+   short-lived httpOnly cookie. Client secret lives only in Worker secrets.
+3. **Callback validates** issuer, audience, expiry, `email_verified`, `sub` and
+   email before linking. Linking an existing email/password account to a Google
+   `sub` only happens when Google marks the email verified; Google sign-in also
+   sets `verified_at` if it was missing.
+4. **No cross-domain cookie session.** The callback mints a 2-minute signed
+   exchange code and redirects to `https://iexchangehub.com/login/google#code=…`
+   (URL fragment, so it is not sent to servers or logs). The web app exchanges it
+   at `POST /auth/google/exchange` for the normal 7-day JWT.
+5. **Banned accounts** are rejected (`account_suspended`). New accounts get
+   `role = buyer` and no password hash.
+6. `/privacy` documents data use, including Google sign-in, and is referenced on
+   the OAuth consent screen.
+
+**Rationale:** Fewer steps for most buyers, verified identity from Google, no
+email-provider dependency for these users, and no client secret exposure. The
+fragment exchange avoids putting a reusable session token in query strings.
+
+**Consequences:** Adds `users.google_id` (unique, nullable) and a Google Cloud
+OAuth client dependency. The exchange code is short-lived but not single-use
+(no server-side nonce store yet). Password reset is still needed for email-only
+accounts.
+
+**Follow-ups:** one-time exchange codes in D1/KV, Google One Tap, disconnect-Google
+setting, and enforcing a single canonical email per identity.
+
 ## ADR-010 — Contact privacy: opt-in phone, masked preview, limited reveal
 
 **Date:** 2026-11-08

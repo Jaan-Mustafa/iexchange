@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import {
   BatteryFull,
   CalendarDays,
-  Flag,
   Lock,
   MapPin,
   ShieldCheck,
@@ -13,6 +12,7 @@ import {
 import { CONDITION_LABELS } from "@iexchange/shared";
 import { ContactActions } from "@/components/contact-actions";
 import { ListingGallery } from "@/components/listing-gallery";
+import { ReportListing } from "@/components/report-listing";
 import { PageShell } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { getListing } from "@/lib/api";
@@ -192,13 +192,7 @@ export default async function ListingPage({ params }: { params: Params }) {
             )}
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <Link
-                href="/safety"
-                className="inline-flex items-center gap-1.5 hover:text-foreground"
-              >
-                <Flag className="h-3.5 w-3.5" />
-                Report this ad
-              </Link>
+              <ReportListing listingId={listing.id} />
               <span aria-hidden="true">·</span>
               <span>Never pay in advance. Inspect the device before paying.</span>
             </div>

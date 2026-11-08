@@ -38,6 +38,20 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
     return c.json({ error: "unauthorized" }, 401);
   }
 
+  const db = getDb(c.env);
+  const [row] = await db
+    .select({ bannedAt: users.bannedAt })
+    .from(users)
+    .where(eq(users.id, session.sub))
+    .limit(1);
+
+  if (!row) {
+    return c.json({ error: "unauthorized" }, 401);
+  }
+  if (row.bannedAt) {
+    return c.json({ error: "account_suspended" }, 403);
+  }
+
   c.set("userId", session.sub);
   await next();
 });
@@ -54,13 +68,16 @@ export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
 
   const db = getDb(c.env);
   const [row] = await db
-    .select({ role: users.role })
+    .select({ role: users.role, bannedAt: users.bannedAt })
     .from(users)
     .where(eq(users.id, session.sub))
     .limit(1);
 
   if (!row) {
     return c.json({ error: "unauthorized" }, 401);
+  }
+  if (row.bannedAt) {
+    return c.json({ error: "account_suspended" }, 403);
   }
   if (row.role !== "admin") {
     return c.json({ error: "forbidden" }, 403);
