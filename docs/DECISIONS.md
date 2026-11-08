@@ -3,6 +3,17 @@
 **Date:** 2026-11-08
 **Status:** Accepted — implemented 2026-11-08 (tokens, header/footer, home, listings, detail, forms, admin)
 
+**Amendment (2026-11-08):** The home hero and the main marketplace page title
+(`/listings`) use Apple Store's festive title treatment: Geist 600 at
+48–80px, tracking -0.015em, with `linear-gradient(to right, #d80084, #ff8f66)`
+clipped to the text. This is an explicit exception to the "no gradient text" rule;
+it stays limited to large primary titles, never body copy, badges or buttons.
+
+**Amendment 2 (2026-11-08):** remove the blue UI accent entirely. Primary actions
+and links use ink (`#1d1d1f`), primary buttons are black pills, secondary actions
+are white outlined pills, and `brand-soft` is neutral surface gray. The pink→orange
+title gradient is the only chromatic accent on the site.
+
 **Context:** The current UI reads as templated "AI design": one blue accent, identical
 bordered/rounded cards on every section, icon-in-badge everywhere, uniform 4:3 media
 boxes, weak type hierarchy, and no distinctive photographic or typographic moment.
@@ -256,7 +267,7 @@ visibility rule in ADR-008).
    - full: longest edge **1600 px**, WebP
    - thumbnail: longest edge **400 px**, WebP
    Re-encoding also **strips EXIF/GPS** — seller photos otherwise leak home
-   locations. Limits: **10 images per listing**, **5 MB per input file**,
+   locations. Limits: **8 images per listing**, **5 MB per input file**,
    **50 MB per listing**.
 4. **Storage.** Two objects per image:
    `listings/<listingId>/<imageId>.webp` and
@@ -275,6 +286,10 @@ visibility rule in ADR-008).
    uploads/hour) and a daily Cron Worker that deletes drafts older than 7 days and
    R2 objects with no DB row.
 8. Photos are reviewed with the listing in the admin queue (ADR-008).
+
+**Amendment (2026-11-08):** active listings can also upload, delete and reorder
+photos (live edits, matching the active-listing edit rule in ADR-008); sold and
+removed listings remain locked.
 
 **Rationale:** Draft-first prevents phantom queue entries. Server re-encode fixes
 EXIF privacy, gives thumbnails (grid cards no longer download 1600 px images) and
@@ -362,6 +377,11 @@ objects (ADR-009) keeps non-public listings out of the media domain.
   notification email is a follow-up.
 - Reports moderation ships in v1 (small) rather than being deferred.
 - Admin pages must stay dynamic and unindexed; no caching of the queue.
+
+**Follow-up (2026-11-08):** sellers can now edit **active** listings — title,
+price, description and photos update live, without re-review, per owner request.
+Sold and removed listings remain locked. A moderation audit/diff view is a
+follow-up so admins can see what changed after approval.
 
 **Follow-ups:** email notifications on approve/reject, `moderation_events` audit
 table if requirements grow, second reviewer seat, abuse metrics (approval rate,

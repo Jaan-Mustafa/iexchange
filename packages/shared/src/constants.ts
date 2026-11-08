@@ -54,7 +54,7 @@ export const REPORT_REASON_LABELS: Record<
 export const CONTACT_CHANNELS = ["whatsapp", "call"] as const;
 export const CONTACT_REVEALS_PER_DAY = 50;
 
-export const MAX_LISTING_IMAGES = 10;
+export const MAX_LISTING_IMAGES = 8;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_LISTING_IMAGE_BYTES = 50 * 1024 * 1024;
 export const IMAGE_FULL_EDGE = 1600;

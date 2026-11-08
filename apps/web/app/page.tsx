@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CategoryGrid } from "@/components/category-grid";
+import { GradientHeading } from "@/components/gradient-heading";
 import { ListingGrid } from "@/components/listing-card";
 import { PageShell } from "@/components/page-shell";
 import { TrustBanner } from "@/components/trust-banner";
 import { getListings } from "@/lib/api";
-import { formatPrice } from "@/lib/utils";
 
 export const revalidate = 30;
 
 export default async function HomePage() {
   const { items } = await getListings({ limit: 8 });
-  const featured = items.find((listing) => listing.images.length > 0);
 
   return (
     <PageShell className="space-y-16 sm:space-y-20 lg:space-y-24">
@@ -21,7 +20,7 @@ export default async function HomePage() {
             <p className="text-[13px] text-white/55">
               Bangalore · used Apple, checked
             </p>
-            <h1 className="display-type mt-5 max-w-xl">
+            <h1 className="display-type gradient-title mt-5 max-w-xl">
               The good kind of upgrade.
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/65">
@@ -38,7 +37,7 @@ export default async function HomePage() {
               <input
                 name="q"
                 type="search"
-                placeholder="Search iPhone, MacBook, AirPods"
+                placeholder="Search iPhone, MacBook"
                 className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
               />
               <button
@@ -57,34 +56,23 @@ export default async function HomePage() {
           </div>
 
           <div className="min-w-0">
-            {featured ? (
-              <Link href={`/listings/${featured.id}`} className="group block">
-                <div className="aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-white/5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={featured.images[0].url}
-                    alt={featured.title}
-                    className="h-full w-full max-w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.015]"
-                  />
-                </div>
-                <div className="mt-4 flex items-baseline justify-between gap-4 text-[13px] text-white/60">
-                  <span className="truncate">{featured.title}</span>
-                  <span className="tnum shrink-0 text-white/85">
-                    {formatPrice(featured.price)}
-                  </span>
-                </div>
+            <div className="aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-[#f5f5f7]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/categories/iphones.webp"
+                alt="iPhone lineup"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="mt-4 flex items-baseline justify-between gap-4 text-[13px] text-white/60">
+              <span>iPhones, MacBooks, iPads and more.</span>
+              <Link
+                href="/listings"
+                className="shrink-0 text-white/85 transition-colors hover:text-white"
+              >
+                Browse
               </Link>
-            ) : (
-              <div className="flex aspect-[4/3] items-end rounded-[22px] bg-white/[0.04] p-8">
-                <p className="display-type text-white/15">
-                  iPhone.
-                  <br />
-                  MacBook.
-                  <br />
-                  iPad.
-                </p>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       </section>
@@ -94,7 +82,7 @@ export default async function HomePage() {
       <section>
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="h2-type">Latest in Bangalore</h2>
+            <GradientHeading highlight="Latest" rest="in Bangalore" />
             <p className="mt-1.5 text-[14px] text-muted-foreground">
               Newly listed Apple devices, reviewed before they appear.
             </p>

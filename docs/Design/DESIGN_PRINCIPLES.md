@@ -45,7 +45,7 @@ See **ADR-012** for the full direction. Summary:
 | Aspect | Decision |
 |---|---|
 | Base | White surfaces, `#F5F5F7` quiet panels |
-| Brand | One blue accent (`#0071E3`) for primary actions, active state and links |
+| Accent | Ink (`#1D1D1F`) for primary actions and active states; no blue UI accent |
 | Semantic | Green = success, Amber = pending/warning, Red = danger/report |
 | Typography | **Geist** only (no SF Pro); display 600 with tight tracking; tabular numerals |
 | Spacing | 4pt scale; sections 48/64/80–120px; container 1200px, forms 720px |
@@ -56,8 +56,8 @@ See **ADR-012** for the full direction. Summary:
 | Motion | 200–400ms ease-out, rare; respect `prefers-reduced-motion` |
 
 **Palette note:** inspired by the restraint of Apple Store/Retail — near-black
-and neutral grays with a single blue action color. Marketplace data (price,
-condition, battery) stays more prominent than Apple's store layout.
+and neutral grays with black primary actions. The pink→orange title gradient is
+the only chromatic accent; blue is intentionally absent from the UI.
 
 ---
 
@@ -75,11 +75,11 @@ condition, battery) stays more prominent than Apple's store layout.
   --foreground: #1d1d1f;
   --muted-foreground: #636366;
 
-  /* brand */
-  --brand: #0071e3;
-  --brand-hover: #0077ed;
+  /* accent */
+  --brand: #1d1d1f;
+  --brand-hover: #000000;
   --brand-foreground: #ffffff;
-  --brand-soft: #e8f2fd;
+  --brand-soft: #f5f5f7;
 
   /* semantic */
   --success: #1d9a4b;

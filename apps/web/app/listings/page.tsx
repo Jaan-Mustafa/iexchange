@@ -86,7 +86,7 @@ export default async function ListingsPage({
           <span className="mx-1.5">/</span>
           <span>Listings</span>
         </nav>
-        <h1 className="h1-type mt-3">{heading}</h1>
+        <h1 className="h1-type gradient-title mt-3">{heading}</h1>
         <p className="mt-2 text-[14px] text-muted-foreground">
           {data.total} {data.total === 1 ? "listing" : "listings"} · Bangalore
         </p>

@@ -10,7 +10,7 @@ import { API_URL, fetchMe, getToken } from "@/lib/auth";
 import { formatPrice, timeAgo } from "@/lib/utils";
 import type { Listing } from "@/lib/types";
 
-const EDITABLE = ["draft", "pending_review", "rejected"];
+const EDITABLE = ["draft", "pending_review", "rejected", "active"];
 const VIEWABLE = ["active", "sold"];
 const REMOVABLE = ["draft", "pending_review", "active", "rejected"];
 

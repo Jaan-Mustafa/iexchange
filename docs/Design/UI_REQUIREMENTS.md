@@ -141,7 +141,7 @@ Container: max 1280px, 16px gutters mobile / 24px desktop.
 2. **Details** — condition, storage, colour, battery health, activation lock,
    warranty, bill, description.
 3. **Price** — asking price + optional negotiable toggle.
-4. **Photos** — up to 10 (min 3), drag-reorder, first photo = cover, guidance copy.
+4. **Photos** — up to 8 (min 1 to submit), reorder, first photo = cover, guidance copy.
 5. **Location** — city + area (Bangalore only in v1) + contact preference.
 6. **Review & publish** — summary, edit links, publish CTA.
 

@@ -25,7 +25,7 @@ import { ListingStatusBadge } from "@/components/listing-status-badge";
 import { API_URL, getToken } from "@/lib/auth";
 import type { Listing, ListingImage } from "@/lib/types";
 
-const EDITABLE = ["draft", "pending_review", "rejected"];
+const EDITABLE = ["draft", "pending_review", "rejected", "active"];
 
 const ERROR_MESSAGES: Record<string, string> = {
   image_too_large: "One photo is too large (max 5 MB).",
@@ -334,7 +334,7 @@ export function ListingEditor({ listingId }: { listingId: string }) {
       <div className="rounded-[24px] bg-surface p-8 text-center">
         <p className="font-medium">This listing can’t be edited</p>
         <p className="mt-1 text-[14px] text-muted-foreground">
-          Listings that are live can only be marked sold or removed.
+          Sold and removed listings are locked.
         </p>
         <Button asChild variant="outline" className="mt-4">
           <Link href="/account/listings">Back to my listings</Link>
@@ -362,7 +362,11 @@ export function ListingEditor({ listingId }: { listingId: string }) {
       <header>
         <h1 className="h1-type">Edit listing</h1>
         <p className="text-[14px] text-muted-foreground">
-          Changes to a listing in review are re-checked before it goes live.
+          {listing.status === "active"
+            ? "Changes to this live listing appear immediately."
+            : listing.status === "pending_review"
+              ? "Changes are re-checked before the listing goes live."
+              : "Update the details and photos, then submit for review."}
         </p>
       </header>
 
@@ -487,7 +491,11 @@ export function ListingEditor({ listingId }: { listingId: string }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onSave} disabled={saving || uploading} variant={canSubmit ? "outline" : "default"}>
+        <Button
+          onClick={onSave}
+          disabled={saving || uploading}
+          variant={canSubmit ? "outline" : "default"}
+        >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           Save changes
         </Button>

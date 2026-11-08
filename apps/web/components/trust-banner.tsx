@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GradientHeading } from "@/components/gradient-heading";
 import { Button } from "@/components/ui/button";
 
 const POINTS = [
@@ -21,9 +22,11 @@ export function TrustBanner() {
     <section className="rounded-[24px] bg-surface px-6 py-10 sm:px-10 sm:py-14">
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <h2 className="h2-type max-w-xl">
-            Less guessing. More checking it yourself.
-          </h2>
+          <GradientHeading
+            highlight="Less guessing."
+            rest="More checking it yourself."
+            className="max-w-xl"
+          />
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
             IExchange shows the details that decide a used Apple purchase — then
             puts you in touch with the seller so you can verify the device in
@@ -31,7 +34,7 @@ export function TrustBanner() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild>
+          <Button asChild variant="outline">
             <Link href="/post">Sell a device</Link>
           </Button>
           <Button asChild variant="outline">

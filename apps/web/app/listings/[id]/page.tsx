@@ -5,6 +5,7 @@ import { CalendarDays, MapPin, Store } from "lucide-react";
 import { CONDITION_LABELS } from "@iexchange/shared";
 import { ContactActions } from "@/components/contact-actions";
 import { ListingGallery } from "@/components/listing-gallery";
+import { OwnerListingActions } from "@/components/owner-listing-actions";
 import { PageShell } from "@/components/page-shell";
 import { ReportListing } from "@/components/report-listing";
 import { Badge } from "@/components/ui/badge";
@@ -91,19 +92,26 @@ export default async function ListingPage({ params }: { params: Params }) {
         <span className="line-clamp-1 inline">{listing.title}</span>
       </nav>
 
-      <div>
-        <h1 className="h1-type max-w-4xl">{listing.title}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5" />
-            {listing.area ?? listing.city}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <CalendarDays className="h-3.5 w-3.5" />
-            {timeAgo(listing.createdAt)}
-          </span>
-          <span className="tnum">Ad {listing.id.slice(-8)}</span>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="h1-type max-w-4xl">{listing.title}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5" />
+              {listing.area ?? listing.city}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5" />
+              {timeAgo(listing.createdAt)}
+            </span>
+            <span className="tnum">Ad {listing.id.slice(-8)}</span>
+          </div>
         </div>
+        <OwnerListingActions
+          listingId={listing.id}
+          sellerId={listing.sellerId}
+          status={listing.status}
+        />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_370px] lg:items-start lg:gap-12">

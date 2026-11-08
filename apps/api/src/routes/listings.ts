@@ -39,7 +39,12 @@ import type { AppEnv, ListingImageResponse, ListingResponse } from "../types";
 export const listingsRoute = new Hono<AppEnv>();
 
 const UPLOAD_LIMIT_PER_HOUR = 60;
-const EDITABLE_STATUSES = ["draft", "pending_review", "rejected"] as const;
+const EDITABLE_STATUSES = [
+  "draft",
+  "pending_review",
+  "rejected",
+  "active",
+] as const;
 
 async function optionalUserId(c: Context<AppEnv>): Promise<string | null> {
   if (!c.env.JWT_SECRET) return null;
