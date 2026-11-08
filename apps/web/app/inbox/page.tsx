@@ -3,7 +3,10 @@ import { MessageCircle } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageShell } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "Inbox" };
+export const metadata: Metadata = {
+  title: "Inbox",
+  alternates: { canonical: "/inbox" },
+};
 
 export default function InboxPage() {
   return (

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CATEGORIES, CATEGORY_LABELS } from "@iexchange/shared";
-import { ListingGrid } from "@/components/listing-card";
+import { JsonLd } from "@/components/json-ld";
+import { ListingsExplorer } from "@/components/listings-explorer";
 import { PageShell } from "@/components/page-shell";
 import { getListings } from "@/lib/api";
+import { SITE_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -22,8 +24,15 @@ export async function generateMetadata({
   const category = first(sp.category);
   const label =
     q ?? (category ? CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] : undefined);
+  const canonical = q
+    ? "/listings"
+    : category
+      ? `/listings?category=${category}`
+      : "/listings";
+
   return {
     title: label ? `${label} in Bangalore` : "All Apple products in Bangalore",
+    alternates: { canonical },
   };
 }
 
@@ -67,14 +76,53 @@ export default async function ListingsPage({
       ? `${CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ?? category} in Bangalore`
       : "All Apple products in Bangalore";
 
-  const sortOptions = [
-    { value: "newest", label: "Newest" },
-    { value: "price_asc", label: "Price: low to high" },
-    { value: "price_desc", label: "Price: high to low" },
-  ] as const;
+  const canonical = q
+    ? `${SITE_URL}/listings`
+    : category
+      ? `${SITE_URL}/listings?category=${category}`
+      : `${SITE_URL}/listings`;
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      ...(data.items.length > 0
+        ? [
+            {
+              "@type": "ItemList",
+              name: heading,
+              numberOfItems: data.items.length,
+              itemListElement: data.items.map((listing, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                url: `${SITE_URL}/listings/${listing.id}`,
+              })),
+            },
+          ]
+        : []),
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: heading,
+            item: canonical,
+          },
+        ],
+      },
+    ],
+  };
 
   return (
-    <PageShell className="space-y-8">
+    <>
+      <JsonLd data={structuredData} />
+      <PageShell className="space-y-8">
       <div>
         <nav
           className="text-[12px] text-muted-foreground"
@@ -87,9 +135,6 @@ export default async function ListingsPage({
           <span>Listings</span>
         </nav>
         <h1 className="h1-type gradient-title mt-3">{heading}</h1>
-        <p className="mt-2 text-[14px] text-muted-foreground">
-          {data.total} {data.total === 1 ? "listing" : "listings"} · Bangalore
-        </p>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -120,50 +165,15 @@ export default async function ListingsPage({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
-        <p className="text-[13px] text-muted-foreground">
-          Sorted by{" "}
-          <span className="text-foreground">
-            {sortOptions.find((option) => option.value === (sort ?? "newest"))
-              ?.label ?? "Newest"}
-          </span>
-        </p>
-        <div className="flex items-center gap-1">
-          {sortOptions.map((option) => (
-            <Link
-              key={option.value}
-              href={href({
-                sort: option.value === "newest" ? undefined : option.value,
-              })}
-              className={cn(
-                "rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
-                (sort ?? "newest") === option.value
-                  ? "bg-surface-strong text-foreground"
-                  : "text-muted-foreground hover:bg-surface",
-              )}
-            >
-              {option.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {data.items.length > 0 ? (
-        <ListingGrid listings={data.items} />
-      ) : (
-        <div className="rounded-[24px] bg-surface px-6 py-16 text-center">
-          <p className="text-[19px] font-semibold">No listings found</p>
-          <p className="mt-1.5 text-[14px] text-muted-foreground">
-            Try a different category or search term.
-          </p>
-          <Link
-            href="/listings"
-            className="mt-5 inline-flex h-10 items-center rounded-full bg-brand px-5 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
-          >
-            Clear filters
-          </Link>
-        </div>
-      )}
-    </PageShell>
+      <ListingsExplorer
+        key={`${q ?? ""}-${category ?? ""}-${condition ?? ""}-${sort ?? ""}`}
+        initialData={data}
+        initialSort={
+          sort === "price_asc" || sort === "price_desc" ? sort : "newest"
+        }
+        filters={{ q, category, condition }}
+      />
+      </PageShell>
+    </>
   );
 }

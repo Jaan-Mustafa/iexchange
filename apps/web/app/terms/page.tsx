@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "Terms" };
+export const metadata: Metadata = {
+  title: "Terms",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   return (

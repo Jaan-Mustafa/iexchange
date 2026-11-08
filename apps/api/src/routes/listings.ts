@@ -4,6 +4,7 @@ import { Hono, type Context } from "hono";
 import {
   CONTACT_REVEALS_PER_DAY,
   contactSchema,
+  DISTANCE_RADII_KM,
   createListingSchema,
   imageOrderSchema,
   listingQuerySchema,
@@ -31,6 +32,7 @@ import {
   readDimensions,
 } from "../lib/image";
 import { deleteMediaKeys, imageUrls, thumbKey } from "../lib/media";
+import { geocodeArea } from "../lib/geocode";
 import { maskPhone } from "../lib/phone";
 import { readToken, SESSION_COOKIE } from "../lib/session";
 import { requireUser } from "../middleware/auth";
@@ -82,13 +84,51 @@ function serialize(
   c: Context<AppEnv>,
   row: typeof listings.$inferSelect,
   images: (typeof listingImages.$inferSelect)[],
+  distanceKm?: number,
 ): ListingResponse {
   return {
-    ...row,
+    id: row.id,
+    sellerId: row.sellerId,
+    title: row.title,
+    category: row.category,
+    model: row.model,
+    storage: row.storage,
+    color: row.color,
+    condition: row.condition,
+    price: row.price,
+    description: row.description,
+    city: row.city,
+    area: row.area,
+    batteryHealth: row.batteryHealth,
+    activationLockFree: row.activationLockFree,
+    hasBill: row.hasBill,
+    hasWarranty: row.hasWarranty,
+    status: row.status,
+    rejectionReason: row.rejectionReason,
     createdAt: toIsoSeconds(row.createdAt),
     updatedAt: toIsoSeconds(row.updatedAt),
     images: serializeImages(c, images),
+    ...(distanceKm !== undefined ? { distanceKm } : {}),
   };
+}
+
+const EARTH_RADIUS_KM = 6371;
+
+function distanceKmBetween(
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number,
+): number {
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRadians(toLat - fromLat);
+  const dLng = toRadians(toLng - fromLng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(fromLat)) *
+      Math.cos(toRadians(toLat)) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a));
 }
 
 async function isAdmin(
@@ -137,6 +177,33 @@ listingsRoute.get("/", async (c) => {
   }
 
   const query = parsed.data;
+  const hasGeo =
+    query.lat !== undefined ||
+    query.lng !== undefined ||
+    query.radiusKm !== undefined;
+
+  if (
+    hasGeo &&
+    (query.lat === undefined ||
+      query.lng === undefined ||
+      query.radiusKm === undefined)
+  ) {
+    return c.json({ error: "invalid_query" }, 400);
+  }
+
+  if (query.sort === "distance" && !hasGeo) {
+    return c.json({ error: "invalid_query" }, 400);
+  }
+
+  if (
+    hasGeo &&
+    !DISTANCE_RADII_KM.includes(
+      query.radiusKm as (typeof DISTANCE_RADII_KM)[number],
+    )
+  ) {
+    return c.json({ error: "invalid_query" }, 400);
+  }
+
   const db = getDb(c.env);
   const conditions: SQL[] = [eq(listings.status, "active")];
 
@@ -161,6 +228,26 @@ listingsRoute.get("/", async (c) => {
     conditions.push(eq(listings.hasWarranty, query.hasWarranty));
   }
 
+  if (
+    hasGeo &&
+    query.lat !== undefined &&
+    query.lng !== undefined &&
+    query.radiusKm !== undefined
+  ) {
+    const latDelta = query.radiusKm / 111.32;
+    const lngDelta =
+      query.radiusKm /
+      (111.32 *
+        Math.max(0.01, Math.cos((query.lat * Math.PI) / 180)));
+
+    conditions.push(
+      gte(listings.latitude, query.lat - latDelta),
+      lte(listings.latitude, query.lat + latDelta),
+      gte(listings.longitude, Math.max(-180, query.lng - lngDelta)),
+      lte(listings.longitude, Math.min(180, query.lng + lngDelta)),
+    );
+  }
+
   const where = and(...conditions);
   const orderBy =
     query.sort === "price_asc"
@@ -168,6 +255,81 @@ listingsRoute.get("/", async (c) => {
       : query.sort === "price_desc"
         ? desc(listings.price)
         : desc(listings.createdAt);
+
+  if (
+    hasGeo &&
+    query.lat !== undefined &&
+    query.lng !== undefined &&
+    query.radiusKm !== undefined
+  ) {
+    const candidates = await db
+      .select()
+      .from(listings)
+      .where(where)
+      .orderBy(orderBy)
+      .limit(1000);
+
+    const filtered = candidates
+      .map((row) => {
+        if (row.latitude === null || row.longitude === null) return null;
+        const distance = distanceKmBetween(
+          query.lat as number,
+          query.lng as number,
+          row.latitude,
+          row.longitude,
+        );
+        return distance <= query.radiusKm! ? { row, distance } : null;
+      })
+      .filter(
+        (
+          value,
+        ): value is {
+          row: (typeof candidates)[number];
+          distance: number;
+        } => value !== null,
+      );
+
+    if (query.sort === "distance") {
+      filtered.sort((a, b) => a.distance - b.distance);
+    }
+
+    const total = filtered.length;
+    const start = (query.page - 1) * query.limit;
+    const pageRows = filtered.slice(start, start + query.limit);
+    const ids = pageRows.map(({ row }) => row.id);
+    const images = ids.length
+      ? await db
+          .select()
+          .from(listingImages)
+          .where(inArray(listingImages.listingId, ids))
+          .orderBy(asc(listingImages.sortOrder))
+      : [];
+
+    const imagesByListing = new Map<
+      string,
+      (typeof listingImages.$inferSelect)[]
+    >();
+    for (const image of images) {
+      const list = imagesByListing.get(image.listingId) ?? [];
+      list.push(image);
+      imagesByListing.set(image.listingId, list);
+    }
+
+    return c.json({
+      items: pageRows.map(({ row, distance }) =>
+        serialize(
+          c,
+          row,
+          imagesByListing.get(row.id) ?? [],
+          Math.round(distance * 10) / 10,
+        ),
+      ),
+      total,
+      page: query.page,
+      limit: query.limit,
+      hasMore: query.page * query.limit < total,
+    });
+  }
 
   const [countRow] = await db
     .select({ count: sql<number>`count(*)` })
@@ -290,6 +452,7 @@ listingsRoute.post("/", requireUser, async (c) => {
   const input = parsed.data;
   const db = getDb(c.env);
   const id = crypto.randomUUID();
+  const geo = geocodeArea(input.area, input.city);
 
   await db.insert(listings).values({
     id,
@@ -308,6 +471,11 @@ listingsRoute.post("/", requireUser, async (c) => {
     activationLockFree: input.activationLockFree,
     hasBill: input.hasBill,
     hasWarranty: input.hasWarranty,
+    latitude: geo.latitude,
+    longitude: geo.longitude,
+    geohash: geo.geohash,
+    locationPrecision: geo.locationPrecision,
+    locationUpdatedAt: new Date(),
     status: "draft",
   });
 

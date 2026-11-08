@@ -23,3 +23,11 @@ VALUES
 ON CONFLICT(id) DO NOTHING;
 
 UPDATE users SET show_phone = 1 WHERE id IN ('seed-dealer-1', 'seed-seller-1');
+
+UPDATE listings SET latitude=12.9352, longitude=77.6245, geohash='tdr1w6', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-1';
+UPDATE listings SET latitude=12.9121, longitude=77.6446, geohash='tdr1qy', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-2';
+UPDATE listings SET latitude=12.9719, longitude=77.6412, geohash='tdr1yc', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-3';
+UPDATE listings SET latitude=12.9698, longitude=77.75, geohash='tdr3c1', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-4';
+UPDATE listings SET latitude=12.9308, longitude=77.5838, geohash='tdr1t3', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-5';
+UPDATE listings SET latitude=12.9916, longitude=77.5522, geohash='tdr1ut', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-6';
+UPDATE listings SET latitude=12.926, longitude=77.6767, geohash='tdr1x9', location_precision='area', location_updated_at=unixepoch() WHERE id='seed-listing-7';

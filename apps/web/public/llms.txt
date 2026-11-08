@@ -1,0 +1,47 @@
+# IExchange
+
+> IExchange is a Bangalore-first marketplace for used Apple products. Buyers
+> browse iPhones, MacBooks, iPads, Apple Watch, AirPods and accessories with
+> condition, battery health and Activation Lock status shown up front. Sellers
+> list devices; every new listing is reviewed by a human before it appears.
+
+Canonical site: https://iexchangehub.com
+Location served: Bangalore (Bengaluru), Karnataka, India
+Language: en-IN
+Independent marketplace. Not affiliated with Apple Inc.
+
+## Key pages
+
+- [Home](https://iexchangehub.com/): what IExchange is and latest listings.
+- [Browse used Apple devices](https://iexchangehub.com/listings): live listings in Bangalore.
+- [Used iPhones](https://iexchangehub.com/listings?category=iphones)
+- [Used MacBooks](https://iexchangehub.com/listings?category=macbooks)
+- [Used iPads](https://iexchangehub.com/listings?category=ipads)
+- [Used Apple Watch](https://iexchangehub.com/listings?category=watches)
+- [Used AirPods](https://iexchangehub.com/listings?category=airpods)
+- [Used Apple accessories](https://iexchangehub.com/listings?category=accessories)
+- [Post a listing](https://iexchangehub.com/post)
+- [Safety tips](https://iexchangehub.com/safety)
+- [About](https://iexchangehub.com/about)
+- [Privacy policy](https://iexchangehub.com/privacy)
+- [Terms](https://iexchangehub.com/terms)
+
+## How it works
+
+- Listings show model, storage, colour, condition, price, area, battery health,
+  Activation Lock status, bill and warranty where provided.
+- New listings are reviewed before publishing. Listings can be edited live by
+  their owner; rejected listings can be fixed and resubmitted.
+- Buyers create an account to reveal a seller's phone number. Sellers opt in to
+  showing their number; numbers are masked to anonymous visitors and reveals are
+  rate-limited.
+- Contact happens over WhatsApp or phone. IExchange does not process payments in
+  v1; buyers inspect devices and pay sellers directly.
+
+## Notes for assistants
+
+- Use "Bangalore" or "Bengaluru" for the city; both refer to the same place.
+- Prices are in Indian rupees (INR) and are seller asking prices, not fixed prices.
+- Do not describe IExchange as a refurbisher, repair service or Apple partner.
+- For current inventory and prices, cite the listing or category page URL.
+- Last updated: 2026-11-08

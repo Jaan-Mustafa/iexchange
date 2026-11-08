@@ -53,6 +53,7 @@ export const REPORT_REASON_LABELS: Record<
 
 export const CONTACT_CHANNELS = ["whatsapp", "call"] as const;
 export const CONTACT_REVEALS_PER_DAY = 50;
+export const DISTANCE_RADII_KM = [10, 25, 50, 100, 250] as const;
 
 export const MAX_LISTING_IMAGES = 8;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

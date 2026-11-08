@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { CategoryGrid } from "@/components/category-grid";
@@ -6,6 +7,10 @@ import { ListingGrid } from "@/components/listing-card";
 import { PageShell } from "@/components/page-shell";
 import { TrustBanner } from "@/components/trust-banner";
 import { getListings } from "@/lib/api";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export const revalidate = 30;
 

@@ -5,7 +5,10 @@ import { EmptyState } from "@/components/empty-state";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Wishlist" };
+export const metadata: Metadata = {
+  title: "Wishlist",
+  alternates: { canonical: "/wishlist" },
+};
 
 export default function WishlistPage() {
   return (

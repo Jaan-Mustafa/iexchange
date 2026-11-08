@@ -6,6 +6,30 @@ import type { AppEnv } from "../types";
 
 export const dealersRoute = new Hono<AppEnv>();
 
+dealersRoute.get("/", async (c) => {
+  const db = getDb(c.env);
+  const rows = await db
+    .select({
+      slug: dealers.slug,
+      shopName: dealers.shopName,
+      city: dealers.city,
+      area: dealers.area,
+      createdAt: dealers.createdAt,
+    })
+    .from(dealers)
+    .orderBy(desc(dealers.createdAt))
+    .limit(500);
+
+  return c.json({
+    items: rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt
+        ? Math.floor(row.createdAt.getTime() / 1000)
+        : null,
+    })),
+  });
+});
+
 dealersRoute.get("/:slug", async (c) => {
   const db = getDb(c.env);
 

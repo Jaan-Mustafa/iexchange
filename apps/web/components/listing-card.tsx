@@ -7,8 +7,12 @@ import type { Listing } from "@/lib/types";
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const condition = CONDITION_LABELS[listing.condition] ?? listing.condition;
+  const area = listing.area?.trim() || listing.city;
   const meta = [
-    listing.area ?? listing.city,
+    listing.distanceKm !== undefined
+      ? `${listing.distanceKm} km away`
+      : area,
+    listing.distanceKm !== undefined ? area : null,
     listing.storage,
     listing.batteryHealth !== null ? `${listing.batteryHealth}% battery` : null,
   ]

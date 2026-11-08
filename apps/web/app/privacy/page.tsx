@@ -3,6 +3,7 @@ import { PageShell } from "@/components/page-shell";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
+  alternates: { canonical: "/privacy" },
   description:
     "How IExchange collects, uses and protects your information, including Google sign-in.",
 };
@@ -50,8 +51,9 @@ export default function PrivacyPage() {
           Sharing
         </h2>
         <p>
-          We use Cloudflare for hosting, storage and delivery, and Google for
-          optional sign-in. We do not sell personal information. Phone numbers
+          We use Cloudflare for hosting, storage and delivery, Google for
+          optional sign-in, and Google Tag Manager/Analytics to understand how
+          the site is used. We do not sell personal information. Phone numbers
           are only shared with signed-in buyers when the seller opts in, and
           only after a contact action.
         </p>

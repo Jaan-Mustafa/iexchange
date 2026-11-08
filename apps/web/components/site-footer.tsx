@@ -37,9 +37,19 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1200px] px-5 py-14 lg:px-8">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-10">
           <div className="col-span-2 lg:col-span-1">
-            <p className="text-[17px] font-semibold tracking-[-0.02em]">
-              IExchange
-            </p>
+            <div className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.svg"
+                alt=""
+                width={20}
+                height={20}
+                className="h-5 w-5"
+              />
+              <p className="text-[17px] font-semibold tracking-[-0.02em]">
+                IExchange
+              </p>
+            </div>
             <p className="mt-2 max-w-[240px] text-[13px] leading-relaxed text-muted-foreground">
               A quieter marketplace for used Apple products in Bangalore.
             </p>

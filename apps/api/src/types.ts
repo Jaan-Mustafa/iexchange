@@ -43,6 +43,8 @@ export type ListingResponse = {
   hasBill: boolean | null;
   hasWarranty: boolean | null;
   status: string;
+  rejectionReason: string | null;
+  distanceKm?: number;
   createdAt: number | null;
   updatedAt: number | null;
   images: ListingImageResponse[];

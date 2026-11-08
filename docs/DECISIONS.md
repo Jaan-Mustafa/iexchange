@@ -1,3 +1,531 @@
+## ADR-016 — Distance search: opt-in buyer location with 10/25/50/100/250 km radii
+
+**Date:** 2026-11-08
+**Status:** Accepted — implemented 2026-11-08 (API, UI, device persistence)
+
+**Implementation note:** the first release geocodes with a curated Bangalore
+area-centroid table plus a city-centre fallback, not an external provider. This
+avoids an API key/cost and keeps seller locations coarse. Replace with a proper
+geocoder when markets expand (ADR-015).
+
+**Context:** Listings currently carry free-text `area` and `city`; the existing
+`lat`/`lng` columns are unused. Buyers want to find devices within a travel
+distance, but publishing or storing exact seller/buyer coordinates creates
+privacy and safety risks. A used-device marketplace also needs distance to be
+meaningful: sparse inventory makes a 10 km filter empty, while 250 km may cross
+into another city or market.
+
+**Decision:** Add optional distance search with fixed radii **10, 25, 50, 100
+and 250 km**, based on **approximate seller area** and **opt-in buyer location**.
+
+### 1. Radius options and defaults
+
+- Radii are fixed per market: `10`, `25`, `50`, `100`, `250` km.
+- Default view remains **city/area** (no radius). Radius is an explicit filter.
+- Default radius when location is enabled: **25 km**.
+- Radius results are scoped to the listing’s market (ADR-015). No cross-country
+  or cross-currency radius search.
+- Empty results prompt the next radius (10 → 25 → 50 → 100 → 250) and show the
+  count at each step.
+
+### 2. Seller location (approximate only)
+
+- Geocode the seller’s **area / neighbourhood**, never a full home address.
+- Store on the listing:
+  - `lat`, `lng` (REAL, area centroid),
+  - `geohash` (coarse index, precision ~5),
+  - `locationPrecision` (`area` | `city`),
+  - `locationUpdatedAt`.
+- Round/jitter the stored point to roughly a **500 m–1 km grid** so the pin does
+  not identify a home. Public UI shows **area name and distance**, not a precise
+  map pin or coordinates.
+- Listings without coordinates stay in city search but are excluded from radius
+  results until geocoded.
+- Sellers can change area in the listing editor; re-geocode on save.
+
+### 3. Buyer location (opt-in, device-remembered)
+
+- Default: city/area selector, no permission prompt.
+- “Use my location” calls the browser geolocation API only after an explicit tap.
+  Coordinates are used for the current query; raw values are never sent to D1,
+  URLs, canonical tags, analytics or logs.
+- **Remember on this device** stores only a coarse point in `localStorage`:
+  - `lat` / `lng` rounded to 2 decimals (~1.1 km),
+  - `geohash` precision 6 (~1.2 km),
+  - `label` (area/city), `radiusKm` (10/25/50/100/250),
+  - `savedAt`, `expiresAt` (90 days).
+- On return, auto-apply the saved coarse location + radius; show
+  “Saved on this device · Change / Clear”. Clearing removes the object.
+- If cross-device persistence is requested later, use the optional
+  `saved_locations` table in §8 — never raw precise coordinates.
+- Permission denied/unavailable → fall back to city/area; show a clear message.
+- Do not use IP geolocation as a silent fallback (inaccurate and privacy-hostile).
+
+### 4. API
+
+```
+GET /listings?lat=12.9716&lng=77.5946&radiusKm=50&sort=distance
+```
+
+- Validate: finite lat −90..90, lng −180..180, `radiusKm` ∈ {10,25,50,100,250}.
+- Candidate query: **bounding box** around the buyer, then **Haversine** distance
+  filter in the Worker; return `distanceKm` per listing.
+- Bounds: `latitudeDelta = radius / 111.32`,
+  `longitudeDelta = radius / (111.32 × cos(lat))`; clamp at poles.
+- Limit/offset preserved; `sort=distance` requires `lat/lng/radiusKm`.
+- Do not log or echo raw buyer coordinates.
+- Index: `(market_code, city_id, lat, lng)` initially; add a `geohash` prefix
+  index if candidate scans grow. No spatial extension exists in D1.
+- Cache nothing user-specific; radius pages/results are `noindex,follow`.
+
+### 5. UI
+
+- Filter bar: **Distance** dropdown/chips `10 / 25 / 50 / 100 / 250 km`.
+- When location is active, show “Within 50 km of your location · Change”.
+- Cards/detail show `distanceKm` (e.g. “12 km away”) but never seller coordinates.
+- Sort options: Newest, Price, **Distance** (only when radius is active).
+- Empty state: “No listings within 10 km. Try 25 km.” with one-tap widen.
+- Do not auto-prompt on page load; do not block browsing until permission is given.
+
+### 6. SEO / AEO
+
+- Radius results (`?lat=&lng=&radiusKm=`) are **noindex, follow** and canonical
+  to the city/category page. Never put coordinates in canonical URLs.
+- Indexed pages remain static city/area hubs (ADR-013). Do not generate
+  10/25/50/100/250 km doorway pages.
+- Distance is a user feature, not a ranking strategy.
+
+### 7. Privacy, safety and law
+
+- Buyer geolocation is personal data under DPDP/GDPR/CCPA: explicit consent,
+  purpose limitation, no server-side retention by default, no sharing. A
+  remembered location is device-only, expires in 90 days and can be cleared.
+- Seller location is approximate; exact home addresses are never collected or
+  displayed.
+- 100/250 km results may cross city boundaries: label the area/city clearly and
+  keep the “meet in person, inspect before paying” guidance. No shipping or
+  escrow in v1.
+- Provide a way to clear the active location; a denied permission must not reduce
+  access to the marketplace.
+
+### 8. Data and backfill
+
+- Migration: `listings.lat REAL`, `lng REAL`, `geohash TEXT`,
+  `location_precision TEXT`, `location_updated_at INTEGER`; numeric city
+  centroids for fallback.
+- Backfill existing listings by geocoding `area + city`; failures remain
+  city-only. Never infer a precise point from a listing title.
+- Buyer remembered location: no D1 schema by default (browser `localStorage`).
+  If cross-device is added later: `saved_locations(id, user_id, market_code,
+  geohash5, lat_rounded, lng_rounded, radius_km, consented_at, expires_at)`,
+  one row per user, deletable, 90-day expiry, no raw coordinates.
+- Global rollout (ADR-015): each market configures its units (km now, miles
+  later) and max radius; cross-market radius is disabled.
+
+### 9. Rollout
+
+1. Schema + geocoding/backfill for existing listings.
+2. API bounding box + Haversine + tests (edge coordinates, poles, 0 results).
+3. UI radius filter, distance sort, clear/change location.
+4. Analytics: radius used, zero-result rate by radius, contact rate by distance.
+5. Later: map view, pincode/area autocomplete, saved searches; geohash index if
+   candidate volume requires it.
+
+### 10. Metrics
+
+- % searches using location; radius distribution (10/25/50/100/250).
+- Zero-result rate per radius; widening rate.
+- Listing-view → contact conversion by distance band.
+- Permission-grant rate and location-clear rate.
+- Geocoding failure rate and listings missing coordinates.
+
+**Rationale:** Radii are a buyer convenience and a trust feature, not a data
+harvest. Area-level seller coordinates plus an opt-in, coarse,
+device-remembered buyer location deliver useful distance filtering without
+exposing homes or retaining precise location server-side.
+
+**Consequences:** adds geocoding provider cost/dependency, a migration and
+backfill, and radius-aware SEO/indexation rules. Sparse markets will still return
+few or no results; the UI must widen gracefully rather than imply inventory that
+does not exist.
+
+**Follow-ups:** geohash-based indexing at scale, pincode search, map clustering,
+saved radius searches with alerts, mile units per market, and seller-specified
+meetup points instead of home-area centroids.
+
+## ADR-015 — Go global: market-based architecture, phased rollout
+
+**Date:** 2026-11-08
+**Status:** Accepted — global-capable direction; phased rollout. Bangalore remains the first market.
+
+**Context:** IExchange is currently hard-coded to one market:
+`CITIES = ["Bangalore"]`, INR formatting, `+91` phone hints, Bangalore-only copy,
+schema `areaServed: Bangalore`, and Bangalore SEO. The product should work
+worldwide, but a marketplace needs **local liquidity**. Opening every country at
+once would create empty marketplaces and impossible trust/support operations.
+
+**Decision:** Build a **global-capable platform** and launch **one market at a
+time**, with each market gated on real supply/demand before the next.
+
+### 1. Market model
+
+Two first-class tables:
+
+- `markets`: `code` (ISO 3166-1 alpha-2), `name`, `currency` (ISO 4217),
+  `locale`, `timezone`, `phoneCode`, `domain?`, `enabled`, `launchPhase`.
+- `cities`: `marketCode`, `slug`, `name`, `region`, `lat`, `lng`, `enabled`.
+
+Listings/users/dealers gain `marketCode`, `cityId` and `currency`. Remove the
+single-city enum/default. All queries, filters, moderation and SEO scope by market.
+
+### 2. URL and SEO strategy
+
+Use country/city subfolders on the existing `.com` domain:
+
+```
+/                         global landing / market picker
+/in/bangalore/...         India, Bangalore
+/in/mumbai/...
+/ae/dubai/...
+/gb/london/...
+```
+
+- No IP-based redirects (crawlers and travellers get wrong markets). Persist a
+  market preference in a cookie and show a switcher.
+- `hreflang` for each market + `x-default`; self-canonical per market URL.
+- Sitemaps split by market; only enabled markets/cities included.
+- Country ccTLDs are optional defensive purchases later, not the launch strategy.
+- Market pages must contain genuinely local content/data — no translated doorway
+  pages. English first; add language paths only when content is properly localized.
+
+### 3. Currency, formatting and devices
+
+- Store money as **integer minor units** (`priceMinor`) + `currency`; never floats.
+- Format dates, prices and units with the market locale; keep tabular numerals.
+- Phone numbers stored in **E.164**; UI shows the market’s country code.
+- Shipping/meetup: Phase 1–2 is **local pickup only per city**. No cross-border
+  shipping, no cross-currency transactions.
+- Product model/condition vocabulary stays global (Apple lineup), but guides and
+  price data localize per market.
+
+### 4. Trust, safety and compliance per market
+
+- Country-specific stolen/locked-device checks (IMEI/serial blacklists), invoice
+  and warranty norms, and repair/import variants.
+- Per-market moderation policies, language coverage, support hours and escalation;
+  appoint a moderator/operator for each enabled market.
+- Reviews/ratings only after verified transactions (see ADR-014).
+- Legal: GDPR (EU), DPDP (India), CCPA/CPRA (California), consumer-protection and
+  marketplace disclosure rules (e.g. EU DSA), tax/VAT/GST, and cookie consent for
+  GTM/Analytics. Publish per-market terms/privacy addenda.
+- Payments/escrow are **out of scope** until Phase 3; until then buyers pay sellers
+  directly, in person, in the local currency.
+
+### 5. Infrastructure
+
+- Current D1 primary (APAC) is acceptable for India. Before launching EU/US,
+  benchmark p95 write latency and choose one:
+  1. regional D1 per market with read-only aggregation, or
+  2. move to Postgres + Hyperdrive with regional read replicas.
+- Keep media on R2 + media domain; add per-market cache rules.
+- Search: start with D1 FTS/filters scoped by market; external search only when
+  volume justifies it.
+- Analytics must carry `market`, `city`, `currency`; reporting per market.
+
+### 6. Rollout gates
+
+| Phase | Markets | Gate |
+| --- | --- | --- |
+| 0 | Bangalore | 5 dealers, 100 active listings, 10 genuine inquiries/week, 1 paying dealer |
+| 1 | Mumbai, Delhi NCR, Hyderabad, Pune, Chennai | Same liquidity/trust gate per city |
+| 2 | English-speaking international hubs (e.g. Dubai, Singapore, London, Toronto) | Local ops/moderation, legal review, infra latency acceptable |
+| 3 | Localized languages, payments/escrow, shipping | Unit economics and trust proven |
+
+Do not enter a new market because traffic exists; enter when we can seed supply
+and support transactions safely there.
+
+**Rationale:** “Global” is a product architecture and an expansion sequence, not a
+launch switch. Country/city paths preserve SEO equity on one domain, the market
+model prevents a Bangalore-only schema, and gates protect focus and trust.
+
+**Consequences:** significant schema/API/UI refactor (market/city/currency), new
+legal/ops work, and slower expansion than “open all countries”. Existing Bangalore
+data migrates into `market=IN`, `city=Bangalore`, `currency=INR`.
+
+**Follow-ups:** market switcher, per-market terms, localized guides, currency
+migration, geo search, KYC/verification, and payments/escrow evaluation.
+
+## ADR-014 — Buyer guides, fraud education, comparisons and verified reviews
+
+**Date:** 2026-11-08
+**Status:** Accepted — content/review strategy; implementation pending
+
+**Context:** IExchange needs top-of-funnel traffic beyond “used iPhone Bangalore”.
+Buyers research before they transact: model differences, battery health, Activation
+Lock, bills, import variants, and fraud risks. Competitors already publish price
+tables and FAQs (Budli, Switchkart, Selligo, Bimbay). Comparison and guide queries
+are also prime AEO/LLM citation material. User reviews can help trust, but reviews
+without verified transactions are easy to fake and legally risky.
+
+**Decision:** Build a **buying-guide and comparison content system**, and only add
+user reviews when a transaction can be verified.
+
+### 1. Guide system
+
+Location: `/guides/[slug]` (MDX or typed content in repo initially; CMS later).
+Every guide follows one template:
+
+1. Question-shaped H1 + 40–60 word direct answer.
+2. Who this is for / quick verdict.
+3. Step-by-step checklist (printable-style sections).
+4. Fraud/red-flag section specific to the topic.
+5. Price factors and current Bangalore ballpark (later per market).
+6. 3–6 FAQs with visible answers + `FAQPage` JSON-LD.
+7. Author, last-updated date, internal links to live listings and comparisons.
+
+Launch set (10):
+- Used iPhone buying checklist
+- Used MacBook buying checklist
+- Used iPad / Apple Watch / AirPods checklists
+- How to check Activation Lock / iCloud status
+- Battery health and cycle count explained
+- IMEI/serial, repairs and import variants
+- Used-device scam and payment-fraud guide
+- Safe meetup and inspection guide
+- Bill, warranty and AppleCare checks
+- How to sell an Apple device (photos, pricing, reset)
+
+Fraud guide must cover: advance payment, fake payment screenshots, UPI/QR
+reversal, OTP/courier scams, stolen or Activation-Locked devices, counterfeit
+parts/accessories, fake bills, bait-and-switch, overpayment/refund scams, phishing
+links, and “ship first” requests. Include what to do and where to report. Add a
+clear educational disclaimer; no legal/financial guarantees.
+
+### 2. Comparison pages
+
+`/compare/[a]-vs-[b]` (e.g. `iphone-14-vs-iphone-15`,
+`macbook-air-m1-vs-m2`).
+
+- Editorial, data-driven: specs, software support, battery, ports, weight,
+  repairability, and **observed asking-price bands** from listings.
+- “Who should buy which” verdict, trade-offs, and links to matching live listings.
+- No fake ratings or invented benchmark numbers; cite sources and date the data.
+- Model pages (`/bangalore/iphones/iphone-14`) link to relevant comparisons.
+
+### 3. Reviews — verified only
+
+Phase 1: **no user ratings**. Editorial comparisons and owner interviews (clearly
+labelled, consented) only. Do not emit `Review`/`aggregateRating` schema without
+genuine reviews.
+
+Phase 2 (after transactions/verification exist): reviews attach to a **product
+model**, not an individual listing, and require one of:
+- a verified IExchange transaction (future order/payment), or
+- a meetup confirmation code, or
+- a manually verified purchase (bill + serial, reviewed by an operator).
+
+Rules: one review per verified purchase; auth + rate limit; moderation queue;
+no personal data/phone numbers; seller right of reply; edit window; report abuse;
+no incentivised reviews. Only then emit review structured data.
+
+### 4. SEO / AEO and traffic
+
+- Guides target informational queries; comparisons target “X vs Y”; both link to
+  money pages and live listings.
+- Answer-first sections, tables and checklists are designed for AI Overviews and
+  LLM citations; `llms.txt` and JSON-LD should reference the hub.
+- Avoid thin AI-generated guides. One human-reviewed guide beats ten generic pages.
+- Content is **market-aware**: guides can start global/English, then add local
+  price sections and market-specific fraud/legal notes (see ADR-015).
+- Measure: organic sessions, scroll depth, clicks to listings, contact events,
+  assisted conversions, AI referrals.
+
+### 5. Roadmap
+
+1. Content scaffold + `/guides` hub + 3 guides (iPhone, MacBook, fraud).
+2. 6 comparison pages using real listing data.
+3. Remaining checklists/model guides.
+4. Review verification design + moderation tooling; enable reviews only when
+   verification is reliable.
+
+**Consequences:** requires editorial work, fact-checking and regular price/data
+refreshes. Reviews are delayed until verification exists — deliberately, to avoid
+fake-review liability and spam. Guides can be global, but local price claims must
+be market-specific.
+
+**Follow-ups:** CMS, author profiles, guide translations per market, printable
+checklists, review moderation console, verified-meetup codes, and comparison data
+automation.
+
+## ADR-013 — SEO + AEO strategy for Bangalore used-Apple search
+
+**Date:** 2026-11-08
+**Status:** Accepted — strategy approved; implementation pending
+
+**Context:** IExchange depends on organic discovery: buyers search "second hand
+iPhone Bangalore", sellers search where to sell, and increasingly both ask AI
+assistants (Google AI Overviews, ChatGPT Search, Perplexity, Gemini, Copilot).
+The current site has basic page titles/descriptions but **no `sitemap.ts`,
+`robots.ts`, canonical URLs, JSON-LD, `llms.txt`, Open Graph image, city/model
+landing pages, or answer-first content**. Category pages are query parameters
+(`/listings?category=iphones`), which is weaker for ranking and sharing than
+path-based pages. Listing pages are server-rendered (good) but contain
+user-generated text with no structured data.
+
+AEO (Answer Engine Optimization) is not a separate channel. It is SEO plus:
+extractable answers, clear entities/facts, citations, fresh data and crawler
+access for AI search.
+
+**Decision:** Run a dual-track SEO + AEO programme focused on **Bangalore
+buyer and seller intent**, with unique price/condition data as the moat. Do not
+chase broad head terms ("iPhone price") where marketplaces and Apple dominate.
+
+### 1. Technical foundation (Phase 0 — highest priority)
+
+1. **Canonical host:** make `https://iexchangehub.com` canonical; 301
+   `www.iexchangehub.com` → apex at Cloudflare. Add `alternates.canonical` to
+   every page.
+2. **Crawl files:** add `app/robots.ts` (allow public pages; disallow `/admin`,
+   `/account`, auth and API) and `app/sitemap.ts` (static pages, category/city/
+   model pages, active listings, dealer pages, guides). Add `lastmod`, exclude
+   draft/pending/rejected/removed.
+3. **JSON-LD (server-rendered):**
+   - `Organization` + `WebSite` site-wide (name, URL, logo, sameAs).
+   - `BreadcrumbList` on category/model/listing pages.
+   - `Product` + `Offer` on listings: `itemCondition: UsedCondition`,
+     `priceCurrency: INR`, `availability`, `url`, `seller`, images.
+   - `LocalBusiness` on dealer pages.
+   - `FAQPage` on guide/money pages with visible matching Q&A.
+   - `ItemList` on category/model pages.
+   - Never add fake `aggregateRating`/`Review` markup.
+4. **Metadata templates:** title ≤60 chars with "Bangalore/Bengaluru", description
+   140–160 chars with price/condition/trust hook, canonical, OG/Twitter tags and a
+   generated OG image per listing/category.
+5. **Indexation rules:** pending/rejected/removed = `noindex`/404/410; sold stays
+   indexable with `availability: SoldOut` for 30 days, then canonicalises to the
+   model page. Query-filtered listing URLs = `noindex,follow`; page 2+ self-canonical.
+6. **Core Web Vitals:** static LCP hero (done), explicit image dimensions, WebP,
+   preload the hero, avoid layout shift, keep JS light. Field data matters more
+   than lab scores.
+7. **AI crawlers:** allow Googlebot, Bingbot, `OAI-SearchBot`, `PerplexityBot`,
+   `Claude-SearchBot`; decide training bots separately. Add `/llms.txt` with a
+   concise site summary, key page URLs and contact. Keep all important facts in
+   server-rendered HTML, never only in client JS.
+8. **Image SEO:** alt text `<title> – photo N` (already), descriptive filenames,
+   image sitemap, no personal data in photos/EXIF (already stripped).
+
+### 2. Keywords to rank for (validate volumes in Search Console/Keyword Planner)
+
+Volumes are deliberately not invented here; priority is by commercial intent and
+current competitor coverage (OLX, Quikr, Budli, Cashify, Swappify, Selligo).
+
+| Priority | Query cluster | Intent | Target page |
+| --- | --- | --- | --- |
+| P0 | second hand iphone bangalore / used iphone bangalore / buy used iphone bangalore | Buyer, high intent | `/bangalore/iphones` |
+| P0 | second hand macbook bangalore / used macbook bangalore | Buyer, high value | `/bangalore/macbooks` |
+| P0 | sell used iphone bangalore / sell old iphone bangalore | Seller, lead | `/sell/iphone-bangalore` |
+| P0 | sell macbook bangalore / sell used macbook | Seller, high value | `/sell/macbook-bangalore` |
+| P1 | second hand ipad bangalore / used apple watch bangalore / used airpods bangalore | Buyer | category hubs |
+| P1 | iphone 13 / 14 / 15 second hand price bangalore | Model + price | `/bangalore/iphones/iphone-14` |
+| P1 | macbook air m1 / m2 used price bangalore | Model + price | `/bangalore/macbooks/macbook-air-m2` |
+| P1 | used iphone under 30000 bangalore / iphone 128gb used bangalore | Budget/config | filtered model pages |
+| P1 | best place to buy used iphone bangalore / best place to sell iphone bangalore | Comparison | guide + seller page |
+| P2 | how much is a used iphone 14 worth in bangalore | AEO question | model page FAQ |
+| P2 | what to check before buying used iphone / macbook | AEO / trust | `/guides/used-iphone-checklist` |
+| P2 | how to check activation lock / battery health / imei on iphone | AEO how-to | guides |
+| P2 | is it safe to buy a used iphone in bangalore | AEO / trust | `/guides/is-it-safe` |
+| P2 | cashify vs olx vs local dealer for selling | Comparison | `/guides/where-to-sell` |
+| Brand | IExchange Bangalore / IExchangeHub | Navigational | `/` |
+
+Rules:
+- Use **Bangalore** in URLs/titles, include "Bengaluru" naturally in copy.
+- Target "used / second hand / pre-owned", **not "refurbished"** unless we offer
+  certification/warranty. Do not imply Apple affiliation.
+- Do not create pages for keywords we cannot satisfy with real listings/data.
+
+### 3. Page architecture (path-based, not query params)
+
+- `/bangalore` — city hub (categories, live counts, trust, guides).
+- `/bangalore/iphones`, `/bangalore/macbooks`, `/bangalore/ipads`,
+  `/bangalore/watches`, `/bangalore/airpods`, `/bangalore/accessories`.
+- `/bangalore/iphones/iphone-14` — model page: live listings, median asking price,
+  condition/battery bands, "what to check", FAQ, related models.
+- `/sell/iphone-bangalore`, `/sell/macbook-bangalore` — seller landing pages with
+  process, price factors, photo checklist and CTA.
+- `/guides/...` — buying checklists, Activation Lock, battery health, warranty/bill,
+  selling safety, price depreciation, OLX/Cashify comparison.
+- `/dealers/[slug]` — LocalBusiness schema, location, inventory.
+- Keep `/listings` as the interactive search; canonical category views to the
+  corresponding `/bangalore/...` hub.
+
+**Quality gate:** only index a programmatic model/city page when it has ≥3 live
+listings or genuinely unique price data. Below that, show a helpful page but
+`noindex,follow`. No doorway pages or city spam.
+
+### 4. AEO content playbook
+
+Every money/guide page starts with:
+1. **Question-shaped H1/H2** matching real search language.
+2. **40–60 word direct answer** in plain text (what AI assistants can quote).
+3. **Price/condition table** with "as of <date>" and sample size.
+4. **Checklist bullets** (what to verify, what affects price).
+5. **3–6 FAQs** with visible answers and `FAQPage` JSON-LD.
+6. **Author/reviewer + last updated** and internal links to live listings.
+
+Unique-data ideas that earn citations:
+- Weekly median asking price by model/storage/condition in Bangalore.
+- Battery-health discount curve (e.g., price difference 80–84% vs 90%+).
+- Activation Lock / bill / warranty impact on asking price.
+- "Days to sell" if contact-event data allows (later).
+
+Entity consistency: one brand name (IExchange), one URL, consistent description,
+logo and sameAs links; dealer pages use real names/areas only.
+
+### 5. 90-day execution plan
+
+| Phase | Work | Outcome |
+| --- | --- | --- |
+| 0 (1–2 days) | robots, sitemap, canonicals, www→apex, JSON-LD, OG images, llms.txt, GSC/Bing verification | Crawlable, valid rich results |
+| 1 (3–5 days) | Bangalore category hubs + 6 model pages (≥3 listings gate), breadcrumbs, internal links | Money pages indexed |
+| 2 (1 week) | 4 seller pages + 6 guides (checklists, safety, selling, comparisons) | AEO + seller leads |
+| 3 (ongoing) | Weekly price-index refresh, more model pages, link outreach (local dealers/Reddit/forums), content pruning | Rankings + citations |
+
+### 6. Measurement
+
+- **Search:** Search Console + Bing Webmaster — indexed pages, impressions, CTR,
+  average position, queries per money page.
+- **AEO:** AI referral sessions (`chatgpt.com`, `perplexity.ai`, `gemini.google.com`,
+  `copilot.microsoft.com`), brand mention/citation checks, AI Overview presence.
+- **Business:** organic `contact_event`s, seller registrations/listings created,
+  contact→conversation conversion; segment by landing page.
+- **Quality:** Core Web Vitals, crawl errors, structured-data errors, thin-page
+  count, duplicate canonical count.
+- Review monthly; refresh or prune pages with no impressions after 90 days.
+
+### 7. Guardrails / risks
+
+- Thin or duplicate programmatic pages → noindex until threshold.
+- Moderation states must not leak: pending/rejected/removed are not indexable.
+- User photos can contain personal data; never use them as hero/social images and
+  keep EXIF stripping.
+- No fake reviews/ratings, no "certified refurbished" claims, no Apple branding.
+- AI crawler policy: allow search/citation bots; decide training bots separately.
+- Google limits FAQ rich results, but visible Q&A still feeds AI answers.
+- Keep facts fresh: stale price tables damage trust and citations.
+
+**Rationale:** IExchange cannot out-authority OLX or Apple on head terms, but it can
+win specific Bangalore + Apple + condition/price queries with real inventory and
+unique local price data. Structured, answer-first pages serve both classic search
+and AI answer engines with one content investment.
+
+**Consequences:** Requires ongoing content and data work, not just code. Some
+programmatic pages will stay noindexed until inventory grows. Canonical/redirect
+rules must be enforced as the catalogue scales.
+
+**Follow-ups:** price-history table, saved-search landing pages, dealer directory,
+comparison pages (OLX/Cashify/IExchange), image sitemap, automated sitemap
+regeneration on listing status changes, and a lightweight CMS for guides.
+
 ## ADR-012 — Visual direction: quiet premium, photo-first (Apple-inspired)
 
 **Date:** 2026-11-08

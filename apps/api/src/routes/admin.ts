@@ -15,6 +15,7 @@ import { z } from "zod";
 import { getDb } from "../db";
 import { dealers, listingImages, listings, reports, users } from "../db/schema";
 import { deleteMediaKeys, imageUrls } from "../lib/media";
+import { withoutListingLocation } from "../lib/privacy";
 import { requireAdmin } from "../middleware/auth";
 import type { AppEnv, ListingImageResponse } from "../types";
 
@@ -221,7 +222,7 @@ adminRoute.get("/listings/:id", async (c) => {
     .limit(1);
 
   return c.json({
-    ...row,
+    ...withoutListingLocation(row),
     createdAt: toIsoSeconds(row.createdAt),
     updatedAt: toIsoSeconds(row.updatedAt),
     moderatedAt: toIsoSeconds(row.moderatedAt),

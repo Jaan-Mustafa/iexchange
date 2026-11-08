@@ -3,7 +3,10 @@ import { Bell } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageShell } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "Notifications" };
+export const metadata: Metadata = {
+  title: "Notifications",
+  alternates: { canonical: "/notifications" },
+};
 
 export default function NotificationsPage() {
   return (

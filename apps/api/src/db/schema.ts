@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   index,
   integer,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -87,6 +88,13 @@ export const listings = sqliteTable(
     area: text("area"),
     lat: text("lat"),
     lng: text("lng"),
+    latitude: real("latitude"),
+    longitude: real("longitude"),
+    geohash: text("geohash"),
+    locationPrecision: text("location_precision", {
+      enum: ["area", "city"],
+    }),
+    locationUpdatedAt: integer("location_updated_at", { mode: "timestamp" }),
     batteryHealth: integer("battery_health"),
     activationLockFree: integer("activation_lock_free", { mode: "boolean" }),
     hasBill: integer("has_bill", { mode: "boolean" }),
@@ -122,6 +130,7 @@ export const listings = sqliteTable(
     index("listings_city_idx").on(table.city),
     index("listings_seller_idx").on(table.sellerId),
     index("listings_price_idx").on(table.price),
+    index("listings_geo_idx").on(table.latitude, table.longitude),
   ],
 );
 

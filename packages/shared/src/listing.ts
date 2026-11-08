@@ -68,7 +68,12 @@ export const listingQuerySchema = z.object({
   minBattery: z.coerce.number().int().min(0).max(100).optional(),
   hasBill: z.coerce.boolean().optional(),
   hasWarranty: z.coerce.boolean().optional(),
-  sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
+  sort: z
+    .enum(["newest", "price_asc", "price_desc", "distance"])
+    .default("newest"),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  radiusKm: z.coerce.number().int().positive().max(250).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });

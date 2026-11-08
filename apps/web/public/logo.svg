@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <circle cx="32" cy="32" r="10" stroke="#000" stroke-width="5.5"/>
+  <path d="M12.68 26.82 A20 20 0 0 1 49.32 22" stroke="#000" stroke-width="5.5" marker-end="url(#arrow)"/>
+  <path d="M51.32 37.18 A20 20 0 0 1 14.68 42" stroke="#000" stroke-width="5.5" marker-end="url(#arrow)"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+</svg>

@@ -4,6 +4,7 @@ import { PostForm } from "@/components/post-form";
 
 export const metadata: Metadata = {
   title: "Post an ad",
+  alternates: { canonical: "/post" },
 };
 
 export default function PostPage() {

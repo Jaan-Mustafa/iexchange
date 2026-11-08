@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { CalendarDays, MapPin, Store } from "lucide-react";
 import { CONDITION_LABELS } from "@iexchange/shared";
 import { ContactActions } from "@/components/contact-actions";
+import { JsonLd } from "@/components/json-ld";
 import { ListingGallery } from "@/components/listing-gallery";
 import { OwnerListingActions } from "@/components/owner-listing-actions";
 import { PageShell } from "@/components/page-shell";
 import { ReportListing } from "@/components/report-listing";
 import { Badge } from "@/components/ui/badge";
 import { getListing } from "@/lib/api";
+import { SITE_URL } from "@/lib/seo";
 import { formatPrice, timeAgo } from "@/lib/utils";
 
 type Params = Promise<{ id: string }>;
@@ -22,14 +24,16 @@ export async function generateMetadata({
   const { id } = await params;
   const listing = await getListing(id);
   if (!listing) return { title: "Listing not found" };
+  const description =
+    listing.description?.trim() ||
+    `${listing.title} in ${listing.area?.trim() || listing.city} for ${formatPrice(listing.price)}.`;
   return {
     title: listing.title,
-    description:
-      listing.description ??
-      `${listing.title} in ${listing.area ?? listing.city} for ${formatPrice(listing.price)}.`,
+    alternates: { canonical: `/listings/${listing.id}` },
+    description,
     openGraph: {
       title: listing.title,
-      description: `${formatPrice(listing.price)} · ${listing.area ?? listing.city}`,
+      description: `${formatPrice(listing.price)} · ${listing.area?.trim() || listing.city}`,
     },
   };
 }
@@ -72,8 +76,103 @@ export default async function ListingPage({ params }: { params: Params }) {
     },
   ].filter((spec) => spec.value);
 
+  const canonical = `${SITE_URL}/listings/${listing.id}`;
+  const availability =
+    listing.status === "active"
+      ? "https://schema.org/InStock"
+      : listing.status === "sold"
+        ? "https://schema.org/SoldOut"
+        : "https://schema.org/OutOfStock";
+  const sellerDealer = listing.seller?.dealer;
+
+  const additionalProperty = [
+    listing.storage
+      ? { "@type": "PropertyValue", name: "Storage", value: listing.storage }
+      : null,
+    listing.batteryHealth !== null
+      ? {
+          "@type": "PropertyValue",
+          name: "Battery health",
+          value: `${listing.batteryHealth}%`,
+        }
+      : null,
+    listing.activationLockFree !== null
+      ? {
+          "@type": "PropertyValue",
+          name: "Activation Lock",
+          value: listing.activationLockFree ? "OFF" : "ON",
+        }
+      : null,
+  ].filter(Boolean);
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        "@id": `${canonical}#product`,
+        name: listing.title,
+        description:
+          listing.description?.trim() ||
+          `${listing.title} in ${listing.area?.trim() || listing.city} for ${formatPrice(listing.price)}.`,
+        ...(listing.images.length > 0
+          ? { image: listing.images.map((image) => image.url) }
+          : {}),
+        sku: listing.id,
+        brand: { "@type": "Brand", name: "Apple" },
+        model: listing.model,
+        ...(listing.color ? { color: listing.color } : {}),
+        category: listing.category,
+        itemCondition: "https://schema.org/UsedCondition",
+        ...(additionalProperty.length > 0
+          ? { additionalProperty }
+          : {}),
+        offers: {
+          "@type": "Offer",
+          url: canonical,
+          price: listing.price,
+          priceCurrency: "INR",
+          availability,
+          itemCondition: "https://schema.org/UsedCondition",
+          seller: sellerDealer
+            ? {
+                "@type": "Organization",
+                name: sellerDealer.shopName,
+                url: `${SITE_URL}/dealers/${sellerDealer.slug}`,
+              }
+            : { "@type": "Person", name: sellerName },
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Listings",
+            item: `${SITE_URL}/listings`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: listing.title,
+            item: canonical,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
-    <PageShell className="space-y-8">
+    <>
+      <JsonLd data={structuredData} />
+      <PageShell className="space-y-8">
       <nav
         className="text-[12px] text-muted-foreground"
         aria-label="Breadcrumb"
@@ -98,7 +197,7 @@ export default async function ListingPage({ params }: { params: Params }) {
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5" />
-              {listing.area ?? listing.city}
+              {listing.area?.trim() || listing.city}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" />
@@ -137,7 +236,7 @@ export default async function ListingPage({ params }: { params: Params }) {
               {formatPrice(listing.price)}
             </p>
             <p className="mt-1 text-[13px] text-muted-foreground">
-              {condition} · {listing.area ?? listing.city}
+              {condition} · {listing.area?.trim() || listing.city}
             </p>
           </div>
 
@@ -223,6 +322,7 @@ export default async function ListingPage({ params }: { params: Params }) {
           </div>
         </div>
       </div>
-    </PageShell>
+      </PageShell>
+    </>
   );
 }

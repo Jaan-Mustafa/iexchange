@@ -23,6 +23,7 @@ export type Listing = {
   hasBill: boolean | null;
   hasWarranty: boolean | null;
   status: string;
+  distanceKm?: number;
   rejectionReason?: string | null;
   moderatedAt?: number | null;
   createdAt: number | null;

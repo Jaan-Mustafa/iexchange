@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "Safety tips" };
+export const metadata: Metadata = {
+  title: "Safety tips",
+  alternates: { canonical: "/safety" },
+};
 
 const TIPS = [
   "Never share your UPI PIN, OTP or scan unknown QR codes.",

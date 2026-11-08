@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { getDb } from "../db";
 import { listingImages, listings } from "../db/schema";
 import { imageUrls } from "../lib/media";
+import { withoutListingLocation } from "../lib/privacy";
 import { requireUser } from "../middleware/auth";
 import type { AppEnv, ListingImageResponse } from "../types";
 
@@ -42,7 +43,7 @@ meRoute.get("/listings", requireUser, async (c) => {
 
   return c.json({
     items: rows.map((row) => ({
-      ...row,
+      ...withoutListingLocation(row),
       createdAt: row.createdAt
         ? Math.floor(row.createdAt.getTime() / 1000)
         : null,

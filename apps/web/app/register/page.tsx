@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth-form";
 import { PageShell } from "@/components/page-shell";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = {
+  title: "Create account",
+  alternates: { canonical: "/register" },
+};
 
 export default function RegisterPage() {
   return (

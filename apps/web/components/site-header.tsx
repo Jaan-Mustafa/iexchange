@@ -9,9 +9,17 @@ export function SiteHeader() {
       <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-4 px-5 lg:px-8">
         <Link
           href="/"
-          className="shrink-0 text-[17px] font-semibold tracking-[-0.02em]"
+          className="flex shrink-0 items-center gap-2 text-[17px] font-semibold tracking-[-0.02em]"
           aria-label="IExchange home"
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.svg"
+            alt=""
+            width={22}
+            height={22}
+            className="h-[22px] w-[22px]"
+          />
           IExchange
         </Link>
 
