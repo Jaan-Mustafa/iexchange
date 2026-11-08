@@ -10,13 +10,11 @@ import {
   MAX_IMAGE_BYTES,
   MAX_LISTING_IMAGES,
 } from "@iexchange/shared";
+import { ListingFields } from "@/components/listing-fields";
 import { Button } from "@/components/ui/button";
 import { getToken } from "@/lib/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8787";
-
-const inputClass =
-  "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand";
 
 const INITIAL_FORM = {
   title: "",
@@ -278,7 +276,7 @@ export function PostForm() {
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Button asChild>
-            <Link href="/">Browse listings</Link>
+            <Link href="/account/listings">My listings</Link>
           </Button>
           <Button variant="outline" onClick={startOver}>
             Post another
@@ -367,154 +365,7 @@ export function PostForm() {
         )}
       </section>
 
-      <section className="space-y-4 rounded-card border border-border p-4">
-        <h2 className="text-sm font-semibold">Device details</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Title</span>
-            <input
-              className={inputClass}
-              value={form.title}
-              onChange={(e) => update("title", e.target.value)}
-              placeholder="iPhone 14 Pro 256GB Deep Purple"
-              required
-              minLength={5}
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Category</span>
-            <select
-              className={inputClass}
-              value={form.category}
-              onChange={(e) => update("category", e.target.value)}
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category.slug} value={category.slug}>
-                  {category.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Model</span>
-            <input
-              className={inputClass}
-              value={form.model}
-              onChange={(e) => update("model", e.target.value)}
-              placeholder="iPhone 14 Pro"
-              required
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Storage</span>
-            <input
-              className={inputClass}
-              value={form.storage}
-              onChange={(e) => update("storage", e.target.value)}
-              placeholder="256GB"
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Colour</span>
-            <input
-              className={inputClass}
-              value={form.color}
-              onChange={(e) => update("color", e.target.value)}
-              placeholder="Deep Purple"
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Condition</span>
-            <select
-              className={inputClass}
-              value={form.condition}
-              onChange={(e) => update("condition", e.target.value)}
-            >
-              {CONDITIONS.map((condition) => (
-                <option key={condition.value} value={condition.value}>
-                  {condition.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Price (₹)</span>
-            <input
-              className={inputClass}
-              type="number"
-              value={form.price}
-              onChange={(e) => update("price", e.target.value)}
-              placeholder="45000"
-              required
-              min={1}
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Battery health (%)</span>
-            <input
-              className={inputClass}
-              type="number"
-              value={form.batteryHealth}
-              onChange={(e) => update("batteryHealth", e.target.value)}
-              min={0}
-              max={100}
-            />
-          </label>
-        </div>
-
-        <label className="block space-y-1 text-sm">
-          <span className="text-muted-foreground">Description</span>
-          <textarea
-            className="min-h-24 w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-brand"
-            value={form.description}
-            onChange={(e) => update("description", e.target.value)}
-            placeholder="Condition details, accessories included, reason for selling…"
-          />
-        </label>
-      </section>
-
-      <section className="space-y-4 rounded-card border border-border p-4">
-        <h2 className="text-sm font-semibold">Location & trust</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm">
-            <span className="text-muted-foreground">Area</span>
-            <input
-              className={inputClass}
-              value={form.area}
-              onChange={(e) => update("area", e.target.value)}
-              placeholder="Koramangala"
-            />
-          </label>
-          <div className="flex flex-col justify-end gap-2 text-sm">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.activationLockFree}
-                onChange={(e) =>
-                  update("activationLockFree", e.target.checked)
-                }
-              />
-              Activation Lock is OFF
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.hasBill}
-                onChange={(e) => update("hasBill", e.target.checked)}
-              />
-              Original bill available
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.hasWarranty}
-                onChange={(e) => update("hasWarranty", e.target.checked)}
-              />
-              Under warranty
-            </label>
-          </div>
-        </div>
-      </section>
+      <ListingFields value={form} onChange={update} />
 
       <div className="rounded-lg bg-warning-soft px-4 py-3 text-xs text-warning">
         New listings are reviewed by a human before appearing in search. You

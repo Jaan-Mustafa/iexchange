@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { API_URL, fetchMe, getToken } from "@/lib/auth";
@@ -108,11 +109,16 @@ export function AccountSettings() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <header>
-        <h1 className="text-xl font-semibold">Account settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Signed in as {email ?? "your account"}.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">Account settings</h1>
+          <p className="text-sm text-muted-foreground">
+            Signed in as {email ?? "your account"}.
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/account/listings">My listings</Link>
+        </Button>
       </header>
 
       <form onSubmit={onSubmit} className="space-y-4">

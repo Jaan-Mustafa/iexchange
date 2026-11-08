@@ -53,6 +53,10 @@ export const imageOrderSchema = z.object({
     .max(MAX_LISTING_IMAGES),
 });
 
+export const sellerStatusSchema = z.object({
+  status: z.enum(["sold", "removed"]),
+});
+
 export const listingQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: categorySchema.optional(),
@@ -84,3 +88,4 @@ export type ListingQuery = z.infer<typeof listingQuerySchema>;
 export type ReportInput = z.infer<typeof reportSchema>;
 export type ContactInput = z.infer<typeof contactSchema>;
 export type ImageOrderInput = z.infer<typeof imageOrderSchema>;
+export type SellerStatusInput = z.infer<typeof sellerStatusSchema>;

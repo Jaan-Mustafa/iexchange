@@ -10,6 +10,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_LISTING_IMAGES,
   reportSchema,
+  sellerStatusSchema,
   updateListingSchema,
 } from "@iexchange/shared";
 import { getDb } from "../db";
@@ -397,6 +398,66 @@ listingsRoute.post("/:id/submit", requireUser, async (c) => {
     .where(eq(listings.id, id));
 
   return c.json({ ok: true, status: "pending_review" });
+});
+
+listingsRoute.patch("/:id/status", requireUser, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = sellerStatusSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      { error: "invalid_body", issues: parsed.error.flatten() },
+      400,
+    );
+  }
+
+  const db = getDb(c.env);
+  const id = c.req.param("id");
+  const [existing] = await db
+    .select({
+      id: listings.id,
+      sellerId: listings.sellerId,
+      status: listings.status,
+    })
+    .from(listings)
+    .where(eq(listings.id, id))
+    .limit(1);
+
+  if (!existing) return c.json({ error: "not_found" }, 404);
+  if (existing.sellerId !== c.get("userId")) {
+    return c.json({ error: "forbidden" }, 403);
+  }
+
+  const target = parsed.data.status;
+  const removable = ["draft", "pending_review", "active", "rejected"];
+
+  if (target === "sold" && existing.status !== "active") {
+    return c.json({ error: "invalid_state", status: existing.status }, 409);
+  }
+  if (target === "removed" && !removable.includes(existing.status)) {
+    return c.json({ error: "invalid_state", status: existing.status }, 409);
+  }
+
+  if (existing.status !== target) {
+    await db
+      .update(listings)
+      .set({ status: target, updatedAt: new Date() })
+      .where(eq(listings.id, id));
+
+    if (target === "removed") {
+      const images = await db
+        .select({ r2Key: listingImages.r2Key })
+        .from(listingImages)
+        .where(eq(listingImages.listingId, id));
+
+      await deleteMediaKeys(
+        c.env,
+        images.map((image) => image.r2Key),
+      );
+      await db.delete(listingImages).where(eq(listingImages.listingId, id));
+    }
+  }
+
+  return c.json({ ok: true, status: target });
 });
 
 listingsRoute.post("/:id/images", requireUser, async (c) => {

@@ -102,6 +102,8 @@ secret (`wrangler secret put JWT_SECRET`), never a committed var.
 Deployed on Cloudflare: `iexchangehub.com` (web), `api.iexchangehub.com` (API)
 and `media.iexchangehub.com` (R2 photos), D1 schema applied, email/password auth
 with JWT working end-to-end. Built: listings API, home, search, listing detail,
-dealer storefront, static flows, admin moderation (`/admin`), and photo uploads
-(draft → upload → submit, server-side WebP re-encode with EXIF removal).
-Next: seller dashboard, email verification + password reset, seed/demo listings.
+dealer storefront, static flows, admin moderation (`/admin`), photo uploads
+(draft → upload → submit, server-side WebP re-encode with EXIF removal), contact
+privacy (opt-in phone, masked preview, limited reveal), and a seller dashboard
+(`/account/listings`: edit, photos, resubmit, mark sold/removed).
+Next: email verification + password reset, seed/demo listings.
