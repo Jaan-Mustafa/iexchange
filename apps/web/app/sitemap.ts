@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CATEGORIES } from "@iexchange/shared";
+import { GUIDES } from "@/lib/guides";
 
 export const dynamic = "force-dynamic";
 
@@ -88,9 +89,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  const guidePages: MetadataRoute.Sitemap = [
+    {
+      url: `${BASE_URL}/blog`,
+      priority: 0.7,
+      changeFrequency: "weekly" as const,
+    },
+    ...GUIDES.map((guide) => ({
+      url: `${BASE_URL}/blog/${guide.slug}`,
+      lastModified: lastModified(
+        Math.floor(new Date(`${guide.updatedAt}T00:00:00Z`).getTime() / 1000) ||
+          null,
+      ),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+  ];
+
   return [
     ...staticPages,
     ...categoryPages,
+    ...guidePages,
     ...dealerPages,
     ...listingPages,
   ];

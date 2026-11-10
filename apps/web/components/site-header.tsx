@@ -52,6 +52,12 @@ export function SiteHeader() {
         </form>
 
         <nav className="flex shrink-0 items-center gap-1">
+          <Link
+            href="/blog"
+            className="hidden h-9 items-center px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground lg:flex"
+          >
+            Guides
+          </Link>
           <AuthMenu />
           <Button asChild size="sm" className="h-9 px-4 text-[13px]">
             <Link href="/post">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { CategoryGrid } from "@/components/category-grid";
 import { GradientHeading } from "@/components/gradient-heading";
+import { GuidesSection } from "@/components/guides-section";
 import { ListingGrid } from "@/components/listing-card";
 import { PageShell } from "@/components/page-shell";
 import { TrustBanner } from "@/components/trust-banner";
@@ -101,6 +102,8 @@ export default async function HomePage() {
         </div>
         <ListingGrid listings={items} className="mt-8" />
       </section>
+
+      <GuidesSection />
 
       <TrustBanner />
     </PageShell>

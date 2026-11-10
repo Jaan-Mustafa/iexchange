@@ -21,6 +21,15 @@ const COLUMNS = [
     ],
   },
   {
+    title: "Guides",
+    links: [
+      { href: "/blog", label: "All buying guides" },
+      { href: "/blog/buy-second-hand-iphone", label: "Second-hand iPhone" },
+      { href: "/blog/buy-second-hand-macbook", label: "Second-hand MacBook" },
+      { href: "/blog/buy-second-hand-ipad", label: "Second-hand iPad" },
+    ],
+  },
+  {
     title: "Company",
     links: [
       { href: "/about", label: "About" },
@@ -35,7 +44,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-border/70">
       <div className="mx-auto max-w-[1200px] px-5 py-14 lg:px-8">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-10">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] lg:gap-10">
           <div className="col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
