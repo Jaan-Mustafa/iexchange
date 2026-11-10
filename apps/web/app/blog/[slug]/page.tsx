@@ -119,7 +119,10 @@ export default async function GuidePage({ params }: { params: Params }) {
         }}
       />
 
-      <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+      <nav
+        aria-label="Breadcrumb"
+        className="dot-mono text-[12px] uppercase tracking-wide text-muted-foreground"
+      >
         <Link href="/" className="transition-colors hover:text-foreground">
           Home
         </Link>
@@ -129,9 +132,9 @@ export default async function GuidePage({ params }: { params: Params }) {
         </Link>
       </nav>
 
-      <article className="mt-4">
+      <article className="grotesk mt-4">
         <h1 className="h1-type max-w-2xl">{guide.title}</h1>
-        <p className="mt-2 text-[13px] text-muted-foreground">
+        <p className="dot-mono mt-2 text-[12px] uppercase tracking-wide text-muted-foreground">
           Updated {updated} · {guide.readTime}
         </p>
         <p className="mt-5 max-w-2xl text-[17px] leading-relaxed">
@@ -171,11 +174,11 @@ export default async function GuidePage({ params }: { params: Params }) {
                   className="mt-4 overflow-hidden rounded-[12px] bg-[#0b0b0c]"
                 >
                   {block.label ? (
-                    <p className="px-4 pt-3 text-[12px] font-medium uppercase tracking-wide text-white/45">
+                    <p className="dot-mono px-4 pt-3 text-[11px] font-medium uppercase tracking-wide text-white/45">
                       {block.label}
                     </p>
                   ) : null}
-                  <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-[#e8e8ed]">
+                  <pre className="dot-mono overflow-x-auto p-4 text-[13px] leading-relaxed text-[#e8e8ed]">
                     <code>{block.cmd}</code>
                   </pre>
                   {block.note ? (
@@ -193,7 +196,7 @@ export default async function GuidePage({ params }: { params: Params }) {
                         {section.table.headers.map((header, index) => (
                           <th
                             key={header}
-                            className={`px-3 py-2.5 font-medium ${
+                            className={`dot-mono px-3 py-2.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground ${
                               index === 0 ? "w-[28%] sm:w-[30%]" : ""
                             }`}
                           >
@@ -232,7 +235,7 @@ export default async function GuidePage({ params }: { params: Params }) {
           ))}
         </div>
 
-        <section aria-label="Frequently asked questions">
+        <section aria-label="Frequently asked questions" className="grotesk">
           <h2 className="text-[19px] font-semibold tracking-[-0.01em]">
             Frequently asked questions
           </h2>

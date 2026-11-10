@@ -42,7 +42,9 @@ export default function BlogPage() {
         }}
       />
 
-      <h1 className="h1-type">Guide to buying second-hand Apple products</h1>
+      <h1 className="h1-type grotesk">
+        Guide to buying second-hand Apple products
+      </h1>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
         Everything we check before a listing goes live — IMEI and MDM
         unlock checks, battery diagnostics, part-authenticity tests and fair
@@ -56,16 +58,16 @@ export default function BlogPage() {
               href={`/blog/${guide.slug}`}
               className="group block rounded-lg"
             >
-              <p className="text-[13px] font-medium text-brand">
+              <p className="dot-mono text-[12px] font-medium uppercase tracking-wide text-brand">
                 Second-hand {guide.device} guide
               </p>
-              <h2 className="mt-1 text-[17px] font-semibold leading-snug tracking-[-0.01em] transition-colors group-hover:text-brand">
+              <h2 className="grotesk mt-1 text-[17px] font-semibold leading-snug transition-colors group-hover:text-brand">
                 {guide.title}
               </h2>
               <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">
                 {guide.description}
               </p>
-              <p className="mt-2 text-[12px] text-muted-foreground">
+              <p className="dot-mono mt-2 text-[11px] uppercase tracking-wide text-muted-foreground">
                 Updated{" "}
                 {new Date(`${guide.updatedAt}T00:00:00`).toLocaleDateString(
                   "en-IN",
