@@ -1,7 +1,11 @@
+export type GuideCode = { label?: string; cmd: string; note?: string };
+
 export type GuideSection = {
   heading: string;
   body?: string[];
   list?: string[];
+  code?: GuideCode[];
+  table?: { headers: string[]; rows: string[][] };
 };
 
 export type GuideFaq = { q: string; a: string };
@@ -130,46 +134,141 @@ export const GUIDES: Guide[] = [
     slug: "buy-second-hand-macbook",
     device: "MacBook",
     category: "macbooks",
-    title: "How to buy a second-hand MacBook in Bangalore — a practical buyer's guide",
+    title: "How to buy a second-hand MacBook in Bangalore — the complete buyer's guide",
     description:
-      "Buying a used or refurbished MacBook in Bangalore? Check battery cycle count, M-series chip generation, screen health, AppleCare status and the right price per config.",
+      "Buying a used or refurbished MacBook in Bangalore? Our 6-step check covers MDM unlock, battery diagnostics, Apple Diagnostics, parts history, dead-pixel tests and fair local pricing.",
     image: GUIDE_IMAGES.macbooks,
     updatedAt: "2026-11-10",
-    readTime: "8 min read",
+    readTime: "12 min read",
     intro:
-      "Used MacBooks hold extremely good value in Bangalore — which makes overpaying surprisingly easy. The good news: MacBooks hide almost nothing about their history if you know where to look. This guide covers chips, cycles, screens and configs so you pay for the machine, not the stickers.",
+      "Used MacBooks hold extremely good value in Bangalore — which makes overpaying surprisingly easy. The good news: a MacBook tells you almost everything about its history if you know where to look. This 6-step programme takes 20 minutes at the seller's table and catches locked units, hidden MDM enrolment, fake screens and swapped parts before you hand over a rupee.",
     sections: [
       {
-        heading: "Know the chip era before you negotiate",
+        heading: "Step 1: Pre-inspection preparation",
+        body: [
+          "Pack a small 'test kit' before leaving home. The seller should expect a live walk-through — any resistance is itself a red flag.",
+        ],
+        list: [
+          "Bring a USB-C flash drive or external SSD — you will use it to test data transfer and every Thunderbolt/USB-C port.",
+          "Bring a pair of 3.5 mm wired headphones — the only reliable way to test the headphone jack if the model has one.",
+          "Set up a mobile hotspot on your phone — you need Wi-Fi for the MDM unlock test, Diagnostics and online serial checks.",
+          "Bookmark the free lab-test sites in Step 6 on your phone so you can drive the Mac while testing.",
+        ],
+      },
+      {
+        heading: "Step 2: Know the chip era before you negotiate",
         body: [
           "M1, M2 and M3 MacBooks (2020 onward) are faster, cooler and much quieter than their Intel predecessors, and still receive the newest macOS versions. Unless the price is exceptional, prefer Apple silicon over any remaining Intel model.",
-          "For Air use, an 8 GB M1 or M2 is enough for students and office work. For developers and creators, look at 16 GB RAM and a Pro or Max chip. Use the About This Mac screen to confirm the chip, RAM and macOS version exactly match the listing.",
+          "For everyday use, an 8 GB M1 or M2 is enough for students and office work. For developers and creators, look at 16 GB RAM and a Pro or Max chip. Use the  → About This Mac screen to confirm the chip, RAM and macOS version exactly match the listing — and confirm the 256/512 GB storage actually exists.",
         ],
       },
       {
-        heading: "Battery cycle count is the MacBook's odometer",
-        body: [
-          "Open  → About This Mac → System Report → Power. Check Cycle Count and Condition. Under 300 cycles with a 'Normal' condition is excellent; 500–800 is typical for a 2–3 year old machine; anything above 1000 cycles hits Apple's design limit and usually means a replacement battery.",
-          "Compare the cycle count with the age the seller claims. A '1 year old' MacBook with 900 cycles was used heavily — negotiate accordingly.",
-        ],
-      },
-      {
-        heading: "Screen and body inspection",
+        heading: "Step 2b: Physical & visual inspection",
         list: [
-          "Show a plain white background on full brightness to reveal pressure marks, delamination and stains.",
-          "Open a dark video to expose backlight bleeding along the panel edges.",
-          "Check the screen hinge opens with even resistance and no creaking.",
-          "Run Apple Diagnostics: restart holding the power button and choose Options → Apple Diagnostics.",
-          "Test every USB-C / MagSafe port, enable charging from each one, and confirm the keyboard's full alphabet plus function row.",
-          "Look for screen flex damage on the display cable where the lid folds.",
+          "Bottom screws: examine the 6 pentalobe screws on the bottom plate for micro-scratches or stripped heads — a sign a local repair shop opened it.",
+          "Chassis seam: run a fingernail along the seam where the aluminium bottom plate meets the body, looking for pry marks or uneven gaps where a tool released the clips.",
+          "Display gasket: run a finger along the rubber seal around the screen — replaced displays often show uneven adhesive or gaps along the trim.",
+          "Keyboard wear: look for shiny, polished keycaps (Spacebar, E, S, A). Heavy shine indicates high usage regardless of what the cycle count says.",
+          "Anti-reflective coating: clean the screen and check for keyboard imprints or peeling anti-reflective coating ('Staingate') under bright light.",
+          "Hinge & corners: open and close the lid to test hinge tightness with no creaking, and inspect all corners for drop dents.",
         ],
       },
       {
-        heading: "Check AppleCare and the original config",
+        heading:
+          "Step 3: Crucial security & MDM verification (100% mandatory)",
         body: [
-          "Enter the serial number at Apple's checkcoverage.apple.com page. You will see whether the machine is still under warranty or AppleCare+, and whether the serial is genuine.",
-          "Confirm the storage size (256 GB is common and fills fast; 512 GB is the used comfort zone) and that no Find My Mac lock exists — the seller must sign out of iCloud in System Settings in front of you before handover.",
+          "This step is the single most important one for corporate-era MacBooks. Ex-employee machines sold cheap in Bangalore's grey market are often still enrolled in company MDM (Mobile Device Management) — meaning the employer can remotely lock or wipe the Mac long after you buy it.",
         ],
+        list: [
+          "iCloud & Find My: open System Settings → [the seller's name] and watch the seller sign out of their Apple ID, then turn off Find My Mac.",
+          "Remote management wipe test: go to System Settings → General → Transfer or Reset → Erase All Content and Settings and let the Mac wipe to the 'Hello' setup screen.",
+          "Connect to your mobile hotspot Wi-Fi and proceed through setup.",
+          "Pass: setup goes directly to creating a local user account. Fail: a 'Remote Management' screen with a company logo appears — walk away, the Mac will never leave the employer's control.",
+        ],
+        code: [
+          {
+            label: "Terminal MDM check",
+            cmd: "sudo profiles status -type enrollment",
+            note: "'Enrolled via DEP' and 'MDM enrollment' must both output 'No'. Any 'Yes' means the Mac is still managed remotely — do not buy.",
+          },
+        ],
+      },
+      {
+        heading: "Step 4: Hardware checks & part authenticity",
+        list: [
+          "Parts & Service History: open System Settings → General → About and look below the storage section. No 'Parts & Service History' section means 100% factory-original parts — the best outcome. 'Genuine Apple Part' means an authorised service replaced something correctly. 'Unknown Part' means a third-party, possibly uncalibrated component — discount the price accordingly.",
+          "Serial & AppleCare: enter the serial number at Apple's coverage page (checkcoverage.apple.com) to confirm the serial is genuine and see any remaining warranty or AppleCare+.",
+          "Apple Diagnostics: shut down the Mac, hold the power/Touch ID button until 'Loading startup options' appears, press Command (⌘) + D, and let the 3-minute hardware scan run.",
+          "Pass code ADP000 = no hardware issues found. Codes like PPP007 (power/battery) or VFD002 (display) flag faulty internal parts.",
+        ],
+        code: [
+          {
+            label: "Battery diagnostics",
+            cmd: 'ioreg -rn AppleSmartBattery | grep -E "DeviceName|DesignCapacity|MaxCapacity|CycleCount|AppleRawMaxCapacity"',
+            note: "Battery health % = AppleRawMaxCapacity ÷ DesignCapacity × 100. Compare the result against the seller's claims.",
+          },
+        ],
+        body: [
+          "On the same Terminal output, check CycleCount: under 300 cycles is excellent, 500–800 is typical for a 2–3 year old machine, and anything above 1000 hits Apple's design limit and usually means an imminent replacement battery.",
+        ],
+      },
+      {
+        heading: "Screen originality: True Tone & ProMotion",
+        body: [
+          "If the screen was replaced with a cheap third-party panel, certain Apple display features break or disappear:",
+        ],
+        list: [
+          "Open System Settings → Displays and look for the True Tone toggle — if it is missing or greyed out, the panel is non-original or the sensor transfer was botched.",
+          "On a Pro model, check that ProMotion (120 Hz) is selectable in the same panel. Cheap aftermarket replacement screens are often capped at 60 Hz.",
+          "Show a plain white background at full brightness to reveal pressure marks and stains, then a dark video to expose backlight bleed along the panel edges.",
+        ],
+      },
+      {
+        heading: "Step 5: Screen, audio, ports & keyboard testing",
+        list: [
+          "Keyboard & trackpad: press every single key including the function row and backlight adjustment, then test trackpad force-click and all gestures.",
+          "Ports & charger: plug your USB drive into every Thunderbolt/USB-C port, then connect the charger and verify MagSafe LED or USB-C charging works from each port.",
+          "Speakers & mics: play an audio track at 100% volume listening for blown or crackling drivers, then open Voice Memos and test every microphone.",
+          "Webcam: open Photo Booth and confirm the FaceTime HD camera is sharp with no flicker.",
+          "Headphone jack: plug in your wired headphones and confirm clean audio output.",
+          "Wi-Fi & Bluetooth: connect to your hotspot and pair a Bluetooth device to confirm both radios work.",
+        ],
+      },
+      {
+        heading: "Step 6: Free web tools to run during testing",
+        body: [
+          "Bookmark these websites on your phone or run them directly on the Mac while the seller watches:",
+        ],
+        table: {
+          headers: ["Test purpose", "Website / utility", "What to do"],
+          rows: [
+            [
+              "Dead pixel & backlight check",
+              "https://deadpixeltest.org",
+              "Cycle through full-screen white, black, red, green and blue to expose dead pixels or backlight bleed.",
+            ],
+            [
+              "Every-key keyboard test",
+              "https://keyboardtester.com",
+              "Press each key and confirm every key switch registers cleanly in the on-screen display.",
+            ],
+            [
+              "Webcam & mic test",
+              "https://webcamtests.com",
+              "Test the camera sensor, focus and microphone clarity directly in the browser.",
+            ],
+            [
+              "Deep battery analytics",
+              "https://coconut-flavour.com/coconutbattery",
+              "Free macOS app — shows the exact battery manufacture date versus the Mac's own manufacture date, exposing battery swaps.",
+            ],
+            [
+              "SSD health check",
+              "diskutil info / (Terminal)",
+              "Verify capacity matches the listing and read/write stats are normal.",
+            ],
+          ],
+        },
       },
       SHARED_CHECKS,
       {
@@ -182,6 +281,10 @@ export const GUIDES: Guide[] = [
     ],
     faq: [
       {
+        q: "How do I check if a used MacBook has corporate MDM lock?",
+        a: "Erase the Mac with System Settings → General → Transfer or Reset → Erase All Content and Settings, connect to Wi-Fi, and run setup. If a 'Remote Management' screen appears instead of the local-account creation screen, the Mac is still enrolled in a company's device management and should be avoided. You can also run 'sudo profiles status -type enrollment' in Terminal — both values must say 'No'.",
+      },
+      {
         q: "How many battery cycles is OK for a used MacBook?",
         a: "Under 300 cycles is excellent, 300–700 is normal for a 2–3 year old machine, and over 1000 means the battery is near Apple's design limit and will need replacement.",
       },
@@ -190,12 +293,16 @@ export const GUIDES: Guide[] = [
         a: "Only at a steep discount. Apple has ended new macOS support for most recent Intel models, so buy Apple silicon (M1 or newer) unless the price is very low.",
       },
       {
-        q: "8 GB or 16 GB RAM for a used MacBook?",
-        a: "8 GB is fine for browsing, documents and office work. Choose 16 GB for development, design, video editing or heavy multitasking — RAM cannot be upgraded later on Apple silicon.",
+        q: "What does 'Unknown Part' mean in Parts & Service History?",
+        a: "It means a component was replaced at a third-party shop with an aftermarket or uncalibrated part. Performance can suffer and warnings appear in macOS. Such a MacBook should be priced meaningfully below one with factory-original parts.",
       },
       {
         q: "How do I check if a used MacBook is stolen or locked?",
-        a: "Ask the seller to open System Settings, click their Apple ID and sign out of Find My Mac in front of you. A locked MacBook on the Activation Lock screen is unusable without the owner's password.",
+        a: "Ask the seller to open System Settings, click their Apple ID and sign out of Find My Mac in front of you, then complete the erase-and-setup test. A MacBook that lands on the Activation Lock screen is unusable without the owner's password.",
+      },
+      {
+        q: "8 GB or 16 GB RAM for a used MacBook?",
+        a: "8 GB is fine for browsing, documents and office work. Choose 16 GB for development, design, video editing or heavy multitasking — RAM cannot be upgraded later on Apple silicon.",
       },
     ],
   },

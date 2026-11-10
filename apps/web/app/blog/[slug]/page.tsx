@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import React, { type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { PageShell } from "@/components/page-shell";
@@ -8,6 +9,28 @@ import { GUIDES, getGuide } from "@/lib/guides";
 import { SITE_URL } from "@/lib/seo";
 
 type Params = Promise<{ slug: string }>;
+
+const URL_PATTERN = /(https?:\/\/[^\s,)]+)/g;
+
+function linkify(text: string): ReactNode {
+  const parts = text.split(URL_PATTERN).filter(Boolean);
+  return parts.map((part, index) => {
+    if (/^https?:\/\//.test(part)) {
+      return (
+        <a
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand underline underline-offset-2 transition-colors hover:text-brand-hover"
+        >
+          {part.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+        </a>
+      );
+    }
+    return <React.Fragment key={index}>{part}</React.Fragment>;
+  });
+}
 
 export function generateStaticParams() {
   return GUIDES.map((guide) => ({ slug: guide.slug }));
@@ -126,7 +149,7 @@ export default async function GuidePage({ params }: { params: Params }) {
                   key={paragraph}
                   className="mt-3 text-[15px] leading-relaxed text-muted-foreground"
                 >
-                  {paragraph}
+                  {linkify(paragraph)}
                 </p>
               ))}
               {section.list ? (
@@ -137,10 +160,73 @@ export default async function GuidePage({ params }: { params: Params }) {
                       className="flex gap-3 text-[15px] leading-relaxed text-muted-foreground"
                     >
                       <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
-                      {item}
+                      <span>{linkify(item)}</span>
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {section.code?.map((block) => (
+                <div
+                  key={block.cmd}
+                  className="mt-4 overflow-hidden rounded-[12px] bg-[#0b0b0c]"
+                >
+                  {block.label ? (
+                    <p className="px-4 pt-3 text-[12px] font-medium uppercase tracking-wide text-white/45">
+                      {block.label}
+                    </p>
+                  ) : null}
+                  <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed text-[#e8e8ed]">
+                    <code>{block.cmd}</code>
+                  </pre>
+                  {block.note ? (
+                    <p className="border-t border-white/10 px-4 py-3 text-[13px] leading-relaxed text-white/55">
+                      {block.note}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+              {section.table ? (
+                <div className="mt-4 overflow-x-auto rounded-[12px] border border-border/70">
+                  <table className="w-full min-w-[560px] text-left text-[13px]">
+                    <thead>
+                      <tr className="border-b border-border/70 bg-surface">
+                        {section.table.headers.map((header, index) => (
+                          <th
+                            key={header}
+                            className={`px-3 py-2.5 font-medium ${
+                              index === 0 ? "w-[28%] sm:w-[30%]" : ""
+                            }`}
+                          >
+                            {header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {section.table.rows.map((row) => (
+                        <tr
+                          key={row[0]}
+                          className="border-b border-border/50 last:border-b-0 align-top"
+                        >
+                          {row.map((cell, cellIndex) => (
+                            <td
+                              key={cellIndex}
+                              className="px-3 py-2.5 text-muted-foreground"
+                            >
+                              {cellIndex === 0 ? (
+                                <span className="font-medium text-foreground">
+                                  {cell}
+                                </span>
+                              ) : (
+                                linkify(cell)
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : null}
             </section>
           ))}
