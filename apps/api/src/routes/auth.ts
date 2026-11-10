@@ -211,7 +211,11 @@ async function pkceChallenge(verifier: string): Promise<string> {
 }
 
 function googleRedirectUri(c: { req: { url: string } }): string {
-  return `${new URL(c.req.url).origin}/auth/google/callback`;
+  const url = new URL(c.req.url);
+  const isLocal =
+    url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  if (!isLocal) url.protocol = "https:";
+  return `${url.origin}/auth/google/callback`;
 }
 
 function safeNext(value: string | null | undefined): string {
