@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import React, { type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
+import { GuideComments } from "@/components/guide-comments";
 import { JsonLd } from "@/components/json-ld";
 import { PageShell } from "@/components/page-shell";
 import { GUIDES, getGuide } from "@/lib/guides";
@@ -266,6 +267,8 @@ export default async function GuidePage({ params }: { params: Params }) {
         </span>
         <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
       </Link>
+
+      <GuideComments slug={guide.slug} />
     </PageShell>
   );
 }

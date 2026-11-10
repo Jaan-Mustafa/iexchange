@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import {
   index,
   integer,
@@ -333,5 +334,35 @@ export const conversationReports = sqliteTable(
   },
   (table) => [
     index("conversation_reports_status_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const guideComments = sqliteTable(
+  "guide_comments",
+  {
+    id: text("id").primaryKey(),
+    guideSlug: text("guide_slug").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    parentId: text("parent_id").references(
+      (): AnySQLiteColumn => guideComments.id,
+      { onDelete: "cascade" },
+    ),
+    body: text("body").notNull(),
+    status: text("status", { enum: ["approved", "hidden"] })
+      .notNull()
+      .default("approved"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(now),
+  },
+  (table) => [
+    index("guide_comments_slug_idx").on(
+      table.guideSlug,
+      table.status,
+      table.createdAt,
+    ),
+    index("guide_comments_parent_idx").on(table.parentId),
   ],
 );

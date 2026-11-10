@@ -6,6 +6,7 @@ import { adminRoute } from "./routes/admin";
 import { authRoute } from "./routes/auth";
 import { chatRoute } from "./routes/chat";
 import { dealersRoute } from "./routes/dealers";
+import { guidesRoute } from "./routes/guides";
 import { cleanupAbandonedDrafts, cleanupOrphanObjects } from "./lib/cleanup";
 import { listingsRoute } from "./routes/listings";
 import { meRoute } from "./routes/me";
@@ -60,6 +61,7 @@ app.route("/auth", authRoute);
 app.route("/conversations", chatRoute);
 app.route("/admin", adminRoute);
 app.route("/me", meRoute);
+app.route("/guides", guidesRoute);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
