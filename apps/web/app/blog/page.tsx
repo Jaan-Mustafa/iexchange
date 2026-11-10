@@ -44,9 +44,9 @@ export default function BlogPage() {
 
       <h1 className="h1-type">Guide to buying second-hand Apple products</h1>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-        Everything we check before a listing goes live — battery health,
-        Activation Lock, serial verification and fair local pricing. Pick your
-        device below.
+        Everything we check before a listing goes live — IMEI and MDM
+        unlock checks, battery diagnostics, part-authenticity tests and fair
+        local pricing. Pick your device below.
       </p>
 
       <ul className="mt-8 divide-y divide-border/70">

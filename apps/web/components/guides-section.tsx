@@ -25,7 +25,7 @@ export function GuidesSection() {
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-6">
         {GUIDES.map((guide) => (
           <Link
             key={guide.slug}
