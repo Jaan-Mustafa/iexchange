@@ -90,7 +90,8 @@ export type ConversationSummary = {
 export type ChatMessage = {
   id: string;
   body: string;
-  senderId: string;
+  senderId: string | null;
+  senderRole?: "buyer" | "seller";
   clientId: string;
   createdAt: number | null;
 };

@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   inArray,
+  isNull,
   like,
   ne,
   or,
@@ -521,7 +522,11 @@ adminRoute.get("/conversations/:id", async (c) => {
       db
         .select({ id: users.id, name: users.name })
         .from(users)
-        .where(eq(users.id, conversation.buyerId))
+        .where(
+          conversation.buyerId
+            ? eq(users.id, conversation.buyerId)
+            : isNull(users.id),
+        )
         .limit(1),
       db
         .select({ id: users.id, name: users.name })

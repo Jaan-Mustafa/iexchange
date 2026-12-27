@@ -210,6 +210,7 @@ export const contactEvents = sqliteTable(
     userId: text("user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    guestToken: text("guest_token"),
     channel: text("channel", { enum: ["whatsapp", "call", "chat"] }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
@@ -241,9 +242,10 @@ export const conversations = sqliteTable(
     listingId: text("listing_id")
       .notNull()
       .references(() => listings.id, { onDelete: "cascade" }),
-    buyerId: text("buyer_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    buyerId: text("buyer_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    guestToken: text("guest_token"),
     sellerId: text("seller_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -268,6 +270,7 @@ export const conversations = sqliteTable(
       table.buyerId,
       table.createdAt,
     ),
+    index("conversations_guest_idx").on(table.guestToken),
   ],
 );
 
@@ -278,9 +281,12 @@ export const messages = sqliteTable(
     conversationId: text("conversation_id")
       .notNull()
       .references(() => conversations.id, { onDelete: "cascade" }),
-    senderId: text("sender_id")
+    senderId: text("sender_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    senderRole: text("sender_role", { enum: ["buyer", "seller"] })
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .default("buyer"),
     body: text("body").notNull(),
     clientId: text("client_id").notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })

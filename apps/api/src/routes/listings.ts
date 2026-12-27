@@ -58,9 +58,17 @@ async function optionalUserId(c: Context<AppEnv>): Promise<string | null> {
       : null;
   const token = bearer ?? getCookie(c, SESSION_COOKIE);
   if (!token) return null;
-
   const session = await readToken(token, c.env.JWT_SECRET);
   return session?.sub ?? null;
+}
+
+// Guests self-identify with a random client-generated token kept in
+// localStorage; it is only used for rate limiting, never linked to identity.
+function guestTokenFrom(c: Context<AppEnv>): string | null {
+  const header = c.req.header("x-guest-token");
+  if (!header) return null;
+  const token = header.trim();
+  return /^[A-Za-z0-9_-]{16,64}$/.test(token) ? token : null;
 }
 
 function toIsoSeconds(value: Date | null): number | null {
@@ -874,28 +882,53 @@ listingsRoute.post("/:id/contact", async (c) => {
   }
 
   const userId = await optionalUserId(c);
-  if (!userId) {
+  const guestToken = userId ? null : guestTokenFrom(c);
+  if (!userId && !guestToken) {
     return c.json({ error: "sign_in_required" }, 401);
   }
 
-  const [{ recent }] = await db
-    .select({ recent: sql<number>`count(*)` })
-    .from(contactEvents)
-    .where(
-      and(
-        eq(contactEvents.userId, userId),
-        gte(contactEvents.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000)),
-      ),
-    );
+  if (userId) {
+    const [{ recent }] = await db
+      .select({ recent: sql<number>`count(*)` })
+      .from(contactEvents)
+      .where(
+        and(
+          eq(contactEvents.userId, userId),
+          gte(
+            contactEvents.createdAt,
+            new Date(Date.now() - 24 * 60 * 60 * 1000),
+          ),
+        ),
+      );
 
-  if (Number(recent) >= CONTACT_REVEALS_PER_DAY) {
-    return c.json({ error: "contact_limit_reached" }, 429);
+    if (Number(recent) >= CONTACT_REVEALS_PER_DAY) {
+      return c.json({ error: "contact_limit_reached" }, 429);
+    }
+  } else {
+    if (!guestToken) {
+      return c.json({ error: "sign_in_required" }, 401);
+    }
+    // Guests: 5 reveals per hour per token (PRD: buyer contact path)
+    const [{ recent }] = await db
+      .select({ recent: sql<number>`count(*)` })
+      .from(contactEvents)
+      .where(
+        and(
+          eq(contactEvents.guestToken, guestToken),
+          gte(contactEvents.createdAt, new Date(Date.now() - 60 * 60 * 1000)),
+        ),
+      );
+
+    if (Number(recent) >= 5) {
+      return c.json({ error: "contact_limit_reached" }, 429);
+    }
   }
 
   await db.insert(contactEvents).values({
     id: crypto.randomUUID(),
     listingId: id,
     userId,
+    guestToken,
     channel: parsed.data.channel,
   });
 

@@ -27,6 +27,49 @@ export function clearToken(): void {
   window.localStorage.removeItem(TOKEN_KEY);
 }
 
+const GUEST_TOKEN_KEY = "iexchange_guest_token";
+
+export function getGuestToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(GUEST_TOKEN_KEY);
+}
+
+export function ensureGuestToken(): string {
+  if (typeof window === "undefined") return "";
+  let token = window.localStorage.getItem(GUEST_TOKEN_KEY);
+  if (!token || !/^[A-Za-z0-9_-]{16,64}$/.test(token)) {
+    token = crypto.randomUUID().replace(/-/g, "");
+    window.localStorage.setItem(GUEST_TOKEN_KEY, token);
+  }
+  return token;
+}
+
+export function clearGuestToken(): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(GUEST_TOKEN_KEY);
+  }
+}
+
+// Claim anonymous chat threads into the freshly signed-in account.
+export async function claimGuestConversations(): Promise<void> {
+  const token = getToken();
+  const guestToken = getGuestToken();
+  if (!token || !guestToken) return;
+  try {
+    await fetch(`${API_URL}/conversations/claim-guest`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ token: guestToken }),
+    });
+    clearGuestToken();
+  } catch {
+    // Claiming is best-effort; the guest token stays valid for later.
+  }
+}
+
 export async function fetchMe(): Promise<AuthUser | null> {
   const token = getToken();
   if (!token) return null;

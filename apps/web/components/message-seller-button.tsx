@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { API_URL, fetchMe, getToken } from "@/lib/auth";
+import { pushFunnelEvent } from "@/components/contact-actions";
+import { API_URL, ensureGuestToken, fetchMe, getToken } from "@/lib/auth";
 
 export function MessageSellerButton({
   listingId,
@@ -17,12 +18,16 @@ export function MessageSellerButton({
 }) {
   const router = useRouter();
   const [owner, setOwner] = useState(false);
+  const [hasToken, setHasToken] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!getToken()) return;
-    fetchMe().then((user) => setOwner(user?.id === sellerId));
+    const token = getToken();
+    setHasToken(Boolean(token));
+    if (token) {
+      fetchMe().then((user) => setOwner(user?.id === sellerId));
+    }
   }, [sellerId]);
 
   if (owner) return null;
@@ -30,22 +35,27 @@ export function MessageSellerButton({
 
   async function startConversation() {
     const token = getToken();
-    if (!token) {
-      router.push(`/login?next=/listings/${listingId}`);
-      return;
-    }
-
     setPending(true);
     setError(null);
+
     try {
-      const response = await fetch(`${API_URL}/conversations`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${token}`,
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+      };
+      if (token) {
+        headers.authorization = `Bearer ${token}`;
+      } else {
+        headers["x-guest-token"] = ensureGuestToken();
+      }
+
+      const response = await fetch(
+        token ? `${API_URL}/conversations` : `${API_URL}/conversations/guest`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ listingId }),
         },
-        body: JSON.stringify({ listingId }),
-      });
+      );
       const data = (await response.json().catch(() => ({}))) as {
         id?: string;
         error?: string;
@@ -57,12 +67,18 @@ export function MessageSellerButton({
             ? "You can't message your own listing."
             : data.error === "listing_unavailable"
               ? "This listing is no longer available."
-              : "Could not start the conversation. Please try again.",
+              : data.error === "rate_limited"
+                ? "You're doing that too often. Please try again later."
+                : "Could not start the conversation. Please try again.",
         );
         return;
       }
 
-      router.push(`/inbox/${data.id}`);
+      pushFunnelEvent(
+        "chat_start",
+        token ? { listingId } : { listingId, guest: true },
+      );
+      router.push(token ? `/inbox/${data.id}` : `/chat/${data.id}`);
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -80,6 +96,11 @@ export function MessageSellerButton({
         )}
         Message seller
       </Button>
+      {!hasToken ? (
+        <p className="text-[12px] text-muted-foreground">
+          No account needed — chat opens right away.
+        </p>
+      ) : null}
       {error && <p className="text-[12px] text-danger">{error}</p>}
     </div>
   );

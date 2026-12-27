@@ -7,6 +7,7 @@ import { authRoute } from "./routes/auth";
 import { chatRoute } from "./routes/chat";
 import { dealersRoute } from "./routes/dealers";
 import { guidesRoute } from "./routes/guides";
+import { guestChatRoute } from "./routes/chat";
 import { cleanupAbandonedDrafts, cleanupOrphanObjects } from "./lib/cleanup";
 import { listingsRoute } from "./routes/listings";
 import { meRoute } from "./routes/me";
@@ -58,6 +59,7 @@ app.get("/media/*", async (c) => {
 app.route("/listings", listingsRoute);
 app.route("/dealers", dealersRoute);
 app.route("/auth", authRoute);
+app.route("/conversations/guest", guestChatRoute);
 app.route("/conversations", chatRoute);
 app.route("/admin", adminRoute);
 app.route("/me", meRoute);

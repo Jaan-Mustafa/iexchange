@@ -103,7 +103,7 @@ export function InboxList() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="truncate text-[15px] font-medium">
-                      {conversation.other?.name ?? "IExchange user"}
+                      {conversation.other?.name ?? "Buyer (guest)"}
                     </p>
                     <span className="shrink-0 text-[11px] text-muted-foreground">
                       {timeAgo(conversation.lastMessageAt)}

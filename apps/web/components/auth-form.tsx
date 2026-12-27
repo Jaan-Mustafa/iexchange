@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { API_URL, login, register } from "@/lib/auth";
+import {
+  API_URL,
+  claimGuestConversations,
+  login,
+  register,
+} from "@/lib/auth";
 
 const inputClass =
   "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-[15px] outline-none transition-colors focus:border-brand";
@@ -49,6 +54,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         : await register(name, email, password);
 
     if (result.user) {
+      await claimGuestConversations();
       router.push(next);
       router.refresh();
       return;

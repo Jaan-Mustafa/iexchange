@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { reportReasonSchema } from "@iexchange/shared";
@@ -67,7 +67,7 @@ async function unreadCounts(
   const rows = await db
     .select({
       id: conversations.id,
-      unread: sql<number>`count(case when ${messages.senderId} <> ${userId} and (${messages.createdAt} > case when ${conversations.buyerId} = ${userId} then coalesce(${conversations.buyerLastReadAt}, 0) else coalesce(${conversations.sellerLastReadAt}, 0) end) then 1 end)`,
+      unread: sql<number>`count(case when (${messages.senderId} <> ${userId} or (${messages.senderId} is null and ${conversations.buyerId} is null)) and (${messages.createdAt} > case when ${conversations.buyerId} = ${userId} then coalesce(${conversations.buyerLastReadAt}, 0) else coalesce(${conversations.sellerLastReadAt}, 0) end) then 1 end)`,
     })
     .from(conversations)
     .leftJoin(
@@ -122,11 +122,13 @@ async function summaryFor(
     conversation.buyerId === userId
       ? conversation.sellerId
       : conversation.buyerId;
-  const [other] = await db
-    .select({ id: users.id, name: users.name })
-    .from(users)
-    .where(eq(users.id, otherId))
-    .limit(1);
+  const [other] = otherId
+    ? await db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(eq(users.id, otherId))
+        .limit(1)
+    : [null];
 
   return {
     id: conversation.id,
@@ -246,9 +248,11 @@ chatRoute.get("/", async (c) => {
   const listingIds = [...new Set(rows.map((row) => row.listingId))];
   const otherIds = [
     ...new Set(
-      rows.map((row) =>
-        row.buyerId === userId ? row.sellerId : row.buyerId,
-      ),
+      rows
+        .map((row) =>
+          row.buyerId === userId ? row.sellerId : row.buyerId,
+        )
+        .filter((value): value is string => Boolean(value)),
     ),
   ];
 
@@ -278,7 +282,7 @@ chatRoute.get("/", async (c) => {
       return {
         id: row.id,
         listing: listingMap.get(row.listingId) ?? null,
-        other: userMap.get(otherId) ?? null,
+        other: otherId ? (userMap.get(otherId) ?? null) : null,
         lastMessageAt: toIsoSeconds(row.lastMessageAt),
         lastMessagePreview: row.lastMessagePreview,
         unread: unread.get(row.id) ?? 0,
@@ -372,6 +376,7 @@ chatRoute.get("/:id/messages", async (c) => {
       id: message.id,
       body: message.body,
       senderId: message.senderId,
+      senderRole: message.senderRole,
       clientId: message.clientId,
       createdAt: toIsoSeconds(message.createdAt),
     })),
@@ -422,6 +427,7 @@ chatRoute.post("/:id/messages", async (c) => {
       id: duplicate.id,
       body: duplicate.body,
       senderId: duplicate.senderId,
+      senderRole: duplicate.senderRole,
       clientId: duplicate.clientId,
       createdAt: toIsoSeconds(duplicate.createdAt),
       cursor: encodeCursor(duplicate.createdAt, duplicate.id),
@@ -498,6 +504,7 @@ chatRoute.post("/:id/messages", async (c) => {
     id: crypto.randomUUID(),
     conversationId: conversation.id,
     senderId: userId,
+    senderRole: conversation.buyerId === userId ? ("buyer" as const) : ("seller" as const),
     body: parsed.data.body,
     clientId: parsed.data.clientId,
     createdAt: now,
@@ -518,6 +525,7 @@ chatRoute.post("/:id/messages", async (c) => {
     id: message.id,
     body: message.body,
     senderId: message.senderId,
+    senderRole: message.senderRole,
     clientId: message.clientId,
     createdAt: toIsoSeconds(message.createdAt),
     cursor: encodeCursor(message.createdAt, message.id),
@@ -588,4 +596,329 @@ chatRoute.post("/:id/report", async (c) => {
   });
 
   return c.json({ id, status: "open" }, 201);
+});
+
+// ---------------------------------------------------------------------------
+// Guest (no-signup) buyer chat + guest-claim
+// ---------------------------------------------------------------------------
+
+const GUEST_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+
+const guestConversationSchema = z.object({
+  listingId: z.string().min(1),
+  body: z.string().trim().min(1).max(2000).optional(),
+  clientId: z.string().trim().min(1).max(64).optional(),
+});
+
+const GUEST_CONVERSATIONS_PER_DAY = 10;
+const GUEST_MESSAGES_PER_MINUTE = 10;
+const GUEST_MESSAGES_PER_HOUR = 40;
+
+export const guestChatRoute = new Hono<AppEnv>();
+
+guestChatRoute.use("*", async (c, next) => {
+  const header = c.req.header("x-guest-token");
+  const token = header?.trim();
+  if (!token || !GUEST_TOKEN_PATTERN.test(token)) {
+    return c.json({ error: "guest_token_required" }, 401);
+  }
+  c.set("guestToken", token);
+  await next();
+});
+
+guestChatRoute.post("/", async (c) => {
+  const guestToken = c.get("guestToken");
+  const db = getDb(c.env);
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = guestConversationSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid_body" }, 400);
+  }
+  if (Boolean(parsed.data.body) !== Boolean(parsed.data.clientId)) {
+    return c.json({ error: "invalid_body" }, 400);
+  }
+
+  const [listing] = await db
+    .select({ id: listings.id, sellerId: listings.sellerId, status: listings.status })
+    .from(listings)
+    .where(eq(listings.id, parsed.data.listingId))
+    .limit(1);
+  if (!listing) return c.json({ error: "not_found" }, 404);
+  if (listing.status !== "active" && listing.status !== "sold") {
+    return c.json({ error: "listing_unavailable" }, 409);
+  }
+
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [{ recent }] = await db
+    .select({ recent: sql<number>`count(*)` })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.guestToken, guestToken),
+        gt(conversations.createdAt, dayAgo),
+      ),
+    );
+  if (Number(recent) >= GUEST_CONVERSATIONS_PER_DAY) {
+    return c.json({ error: "rate_limited" }, 429);
+  }
+
+  const [existing] = await db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.listingId, listing.id),
+        eq(conversations.guestToken, guestToken),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    return c.json({ id: existing.id, existing: true }, 200);
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date();
+  const preview = parsed.data.body
+    ? parsed.data.body.replace(/\s+/g, " ").slice(0, MESSAGE_PREVIEW_LENGTH)
+    : null;
+
+  await db.insert(conversations).values({
+    id,
+    listingId: listing.id,
+    buyerId: null,
+    guestToken,
+    sellerId: listing.sellerId,
+    lastMessageAt: now,
+    lastMessagePreview: preview,
+  });
+  await db.insert(contactEvents).values({
+    id: crypto.randomUUID(),
+    listingId: listing.id,
+    userId: null,
+    guestToken,
+    channel: "chat",
+  });
+
+  if (parsed.data.body && parsed.data.clientId) {
+    await db.insert(messages).values({
+      id: crypto.randomUUID(),
+      conversationId: id,
+      senderId: null,
+      senderRole: "buyer",
+      body: parsed.data.body,
+      clientId: parsed.data.clientId,
+      createdAt: now,
+    });
+  }
+  return c.json({ id, existing: false }, 201);
+});
+
+async function guestConversationFor(
+  db: Db,
+  conversationId: string,
+  guestToken: string,
+) {
+  const [row] = await db
+    .select()
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.id, conversationId),
+        eq(conversations.guestToken, guestToken),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+guestChatRoute.get("/:id", async (c) => {
+  const guestToken = c.get("guestToken");
+  const db = getDb(c.env);
+  const conversation = await guestConversationFor(
+    db,
+    c.req.param("id"),
+    guestToken,
+  );
+  if (!conversation) return c.json({ error: "not_found" }, 404);
+
+  const [listing] = await db
+    .select({
+      id: listings.id,
+      title: listings.title,
+      price: listings.price,
+      status: listings.status,
+    })
+    .from(listings)
+    .where(eq(listings.id, conversation.listingId))
+    .limit(1);
+
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(eq(messages.conversationId, conversation.id))
+    .orderBy(asc(messages.createdAt))
+    .limit(100);
+
+  return c.json({
+    id: conversation.id,
+    listing: listing ?? null,
+    messages: rows.map((message) => ({
+      id: message.id,
+      body: message.body,
+      senderId: message.senderId,
+      senderRole: message.senderRole,
+      clientId: message.clientId,
+      createdAt: toIsoSeconds(message.createdAt),
+    })),
+  });
+});
+
+guestChatRoute.post("/:id/messages", async (c) => {
+  const guestToken = c.get("guestToken");
+  const db = getDb(c.env);
+  const conversation = await guestConversationFor(
+    db,
+    c.req.param("id"),
+    guestToken,
+  );
+  if (!conversation) return c.json({ error: "not_found" }, 404);
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = messageSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid_body" }, 400);
+  }
+
+  const [duplicate] = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.conversationId, conversation.id),
+        eq(messages.clientId, parsed.data.clientId),
+      ),
+    )
+    .limit(1);
+
+  if (duplicate) {
+    return c.json({
+      id: duplicate.id,
+      body: duplicate.body,
+      senderId: duplicate.senderId,
+      senderRole: duplicate.senderRole,
+      clientId: duplicate.clientId,
+      createdAt: toIsoSeconds(duplicate.createdAt),
+    });
+  }
+
+  const minuteAgo = new Date(Date.now() - 60 * 1000);
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+
+  const [{ minuteCount }] = await db
+    .select({ minuteCount: sql<number>`count(*)` })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.conversationId, conversation.id),
+        eq(messages.senderRole, "buyer"),
+        isNull(messages.senderId),
+        gt(messages.createdAt, minuteAgo),
+      ),
+    );
+  if (Number(minuteCount) >= GUEST_MESSAGES_PER_MINUTE) {
+    return c.json({ error: "rate_limited" }, 429);
+  }
+
+  const [{ hourCount }] = await db
+    .select({ hourCount: sql<number>`count(*)` })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.conversationId, conversation.id),
+        eq(messages.senderRole, "buyer"),
+        isNull(messages.senderId),
+        gt(messages.createdAt, hourAgo),
+      ),
+    );
+  if (Number(hourCount) >= GUEST_MESSAGES_PER_HOUR) {
+    return c.json({ error: "rate_limited" }, 429);
+  }
+
+  const now = new Date();
+  const message = {
+    id: crypto.randomUUID(),
+    conversationId: conversation.id,
+    senderId: null,
+    senderRole: "buyer" as const,
+    body: parsed.data.body,
+    clientId: parsed.data.clientId,
+    createdAt: now,
+  };
+  const preview = parsed.data.body
+    .replace(/\s+/g, " ")
+    .slice(0, MESSAGE_PREVIEW_LENGTH);
+
+  await db.batch([
+    db.insert(messages).values(message),
+    db
+      .update(conversations)
+      .set({ lastMessageAt: now, lastMessagePreview: preview })
+      .where(eq(conversations.id, conversation.id)),
+  ]);
+
+  return c.json(
+    {
+      id: message.id,
+      body: message.body,
+      senderId: null,
+      senderRole: "buyer",
+      clientId: message.clientId,
+      createdAt: toIsoSeconds(message.createdAt),
+    },
+    201,
+  );
+});
+
+// Signed-in users claim their anonymous threads on login.
+chatRoute.post("/claim-guest", async (c) => {
+  const userId = c.get("userId");
+  const db = getDb(c.env);
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = z
+    .object({ token: z.string().trim().regex(GUEST_TOKEN_PATTERN) })
+    .safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid_body" }, 400);
+  }
+
+  const claimed = await db
+    .update(conversations)
+    .set({ buyerId: userId, guestToken: null })
+    .where(
+      and(
+        eq(conversations.guestToken, parsed.data.token),
+        isNull(conversations.buyerId),
+      ),
+    )
+    .returning({ id: conversations.id });
+
+  if (claimed.length > 0) {
+    await db
+      .update(messages)
+      .set({ senderId: userId })
+      .where(
+        and(
+          inArray(
+            messages.conversationId,
+            claimed.map((row) => row.id),
+          ),
+          eq(messages.senderRole, "buyer"),
+          isNull(messages.senderId),
+        ),
+      );
+  }
+
+  return c.json({ claimed: claimed.length });
 });

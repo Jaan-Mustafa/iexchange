@@ -1,13 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Loader2, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { clearToken, getToken } from "@/lib/auth";
+import { clearToken, ensureGuestToken, getToken } from "@/lib/auth";
 import { formatPrice } from "@/lib/utils";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8787";
+
+// Lightweight funnel events for GTM (dataLayer), per the GTM events PRD.
+export function pushFunnelEvent(
+  event: string,
+  data: Record<string, unknown> = {},
+) {
+  if (typeof window === "undefined") return;
+  const dataLayer = (
+    window as unknown as { dataLayer?: Record<string, unknown>[] }
+  ).dataLayer;
+  dataLayer?.push({ event, ...data });
+}
 
 const ERROR_MESSAGES: Record<string, string> = {
   sign_in_required: "Sign in to contact the seller.",
@@ -42,7 +53,8 @@ export function ContactActions({
 
   async function reveal(channel: "whatsapp" | "call"): Promise<string | null> {
     const current = getToken();
-    if (!current) {
+    const guestToken = current ? null : ensureGuestToken();
+    if (!current && !guestToken) {
       setError(ERROR_MESSAGES.sign_in_required);
       return null;
     }
@@ -57,7 +69,11 @@ export function ContactActions({
           method: "POST",
           headers: {
             "content-type": "application/json",
-            authorization: `Bearer ${current}`,
+            ...(current
+              ? { authorization: `Bearer ${current}` }
+              : guestToken
+                ? { "x-guest-token": guestToken }
+                : {}),
           },
           body: JSON.stringify({ channel }),
         },
@@ -77,6 +93,7 @@ export function ContactActions({
         return null;
       }
 
+      pushFunnelEvent("contact_reveal", { channel, listingId });
       return data.phone;
     } catch {
       setError("Network error. Please try again.");
@@ -153,18 +170,31 @@ export function ContactActions({
 
   if (!token) {
     return (
-      <div className="space-y-2">
+      <div className="grid gap-2">
         <div className="flex items-center justify-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm text-muted-foreground">
           <Phone className="h-4 w-4" />
           {phoneMasked ?? "Hidden"}
         </div>
-        <Button asChild className="w-full">
-          <Link href={`/login?next=/listings/${listingId}`}>
-            Sign in to contact
-          </Link>
+        <Button onClick={onWhatsApp} disabled={pending !== null}>
+          {pending === "whatsapp" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <MessageCircle className="h-4 w-4" />
+          )}
+          WhatsApp seller
         </Button>
+        <Button variant="outline" onClick={onCall} disabled={pending !== null}>
+          {pending === "call" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Phone className="h-4 w-4" />
+          )}
+          Call seller
+        </Button>
+        {error && <p className="text-xs text-danger">{error}</p>}
         <p className="text-[12px] text-muted-foreground">
-          Sign in to reveal the full number.
+          No account needed — the full number is revealed when you tap Chat or
+          Call.
         </p>
       </div>
     );

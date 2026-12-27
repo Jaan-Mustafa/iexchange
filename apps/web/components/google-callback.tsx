@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { API_URL, setToken } from "@/lib/auth";
+import {
+  API_URL,
+  claimGuestConversations,
+  setToken,
+} from "@/lib/auth";
 
 export function GoogleCallback() {
   const router = useRouter();
@@ -36,8 +40,12 @@ export function GoogleCallback() {
         };
         if (!response.ok || !data.token) throw new Error("exchange_failed");
         setToken(data.token);
-        router.replace(next);
-        router.refresh();
+        claimGuestConversations()
+          .catch(() => undefined)
+          .finally(() => {
+            router.replace(next);
+            router.refresh();
+          });
       })
       .catch(() => setFailed(true));
   }, [router]);

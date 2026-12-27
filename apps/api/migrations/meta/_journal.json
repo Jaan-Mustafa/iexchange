@@ -57,6 +57,13 @@
       "when": 1794329806650,
       "tag": "0007_lucky_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798389453724,
+      "tag": "0008_naive_the_executioner",
+      "breakpoints": true
     }
   ]
 }
