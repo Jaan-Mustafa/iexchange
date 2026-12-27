@@ -48,10 +48,14 @@ export function ListingsExplorer({
   initialData,
   initialSort,
   filters,
+  emptyGuideHref,
+  emptyLabel,
 }: {
   initialData: ListingsResponse;
   initialSort: Sort;
   filters: { q?: string; category?: string; condition?: string };
+  emptyGuideHref?: string;
+  emptyLabel?: string;
 }) {
   const [data, setData] = useState(initialData);
   const [sort, setSort] = useState<Sort>(initialSort);
@@ -267,18 +271,41 @@ export function ListingsExplorer({
       ) : (
         !loading && (
           <div className="rounded-[24px] bg-surface px-6 py-16 text-center">
-            <p className="text-[19px] font-semibold">No listings found</p>
-            <p className="mt-1.5 text-[14px] text-muted-foreground">
+            <p className="text-[19px] font-semibold">
+              {emptyLabel
+                ? `No ${emptyLabel} listings right now`
+                : "No listings found"}
+            </p>
+            <p className="mx-auto mt-1.5 max-w-md text-[14px] leading-relaxed text-muted-foreground">
               {location
                 ? "Try a wider radius or a different category."
-                : "Try a different category or search term."}
+                : emptyLabel
+                  ? "New listings are reviewed before they appear — check back soon, or list your device today."
+                  : "Try a different category or search term."}
             </p>
-            <Link
-              href="/listings"
-              className="mt-5 inline-flex h-10 items-center rounded-full bg-foreground px-5 text-[13px] font-medium text-white transition-colors hover:bg-black"
-            >
-              Clear filters
-            </Link>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Link
+                href="/post"
+                className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-[13px] font-medium text-white transition-colors hover:bg-black"
+              >
+                List your device
+              </Link>
+              {emptyGuideHref ? (
+                <Link
+                  href={emptyGuideHref}
+                  className="inline-flex h-10 items-center rounded-full border border-border px-5 text-[13px] font-medium transition-colors hover:bg-background"
+                >
+                  Read the buying guide
+                </Link>
+              ) : (
+                <Link
+                  href="/listings"
+                  className="inline-flex h-10 items-center rounded-full border border-border px-5 text-[13px] font-medium transition-colors hover:bg-background"
+                >
+                  Clear filters
+                </Link>
+              )}
+            </div>
           </div>
         )
       )}

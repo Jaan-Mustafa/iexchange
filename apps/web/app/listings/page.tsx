@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/json-ld";
 import { ListingsExplorer } from "@/components/listings-explorer";
 import { PageShell } from "@/components/page-shell";
 import { getListings } from "@/lib/api";
+import { ALL_LISTINGS_SEO, CATEGORY_SEO } from "@/lib/listings-seo";
 import { SITE_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -30,8 +31,15 @@ export async function generateMetadata({
       ? `/listings?category=${category}`
       : "/listings";
 
+  const seo = category ? CATEGORY_SEO[category] : undefined;
+
   return {
-    title: label ? `${label} in Bangalore` : "All Apple products in Bangalore",
+    title: seo
+      ? seo.title
+      : label
+        ? `${label} in Bangalore`
+        : ALL_LISTINGS_SEO.title,
+    description: seo?.description ?? ALL_LISTINGS_SEO.description,
     alternates: { canonical },
   };
 }
@@ -135,6 +143,22 @@ export default async function ListingsPage({
           <span>Listings</span>
         </nav>
         <h1 className="h1-type gradient-title mt-3">{heading}</h1>
+        {category && CATEGORY_SEO[category] ? (
+          <p className="mt-3 max-w-3xl text-[14px] leading-relaxed text-muted-foreground">
+            {CATEGORY_SEO[category].intro}{" "}
+            <Link
+              href={`/blog/${CATEGORY_SEO[category].guideSlug}`}
+              className="font-medium text-brand underline underline-offset-2 transition-colors hover:text-brand-hover"
+            >
+              {CATEGORY_SEO[category].title.replace("Second-hand ", "").replace("Used ", "")} buying guide
+            </Link>
+            .
+          </p>
+        ) : !category && !q ? (
+          <p className="mt-3 max-w-3xl text-[14px] leading-relaxed text-muted-foreground">
+            {ALL_LISTINGS_SEO.intro}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -167,6 +191,17 @@ export default async function ListingsPage({
 
       <ListingsExplorer
         key={`${q ?? ""}-${category ?? ""}-${condition ?? ""}-${sort ?? ""}`}
+        emptyGuideHref={
+          category && CATEGORY_SEO[category]
+            ? `/blog/${CATEGORY_SEO[category].guideSlug}`
+            : undefined
+        }
+        emptyLabel={
+          category
+            ? (CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ??
+              category).toLowerCase()
+            : undefined
+        }
         initialData={data}
         initialSort={
           sort === "price_asc" || sort === "price_desc" ? sort : "newest"
