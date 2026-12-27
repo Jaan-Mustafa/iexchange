@@ -51,6 +51,7 @@ export const dealers = sqliteTable(
     address: text("address"),
     city: text("city").notNull().default("Bangalore"),
     area: text("area"),
+    gst: text("gst"),
     verifiedAt: integer("verified_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()

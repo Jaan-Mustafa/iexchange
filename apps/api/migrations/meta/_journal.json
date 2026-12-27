@@ -64,6 +64,13 @@
       "when": 1798389453724,
       "tag": "0008_naive_the_executioner",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798391827982,
+      "tag": "0009_stale_wendell_rand",
+      "breakpoints": true
     }
   ]
 }

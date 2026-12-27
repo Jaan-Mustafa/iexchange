@@ -48,7 +48,9 @@ export default async function ListingPage({ params }: { params: Params }) {
     CONDITION_LABELS[listing.condition] ?? listing.condition;
   const contactable =
     listing.status === "active" && listing.activationLockFree !== false;
-  const phoneVisible = contactable && Boolean(listing.seller?.phoneVisible);
+  const isDealer = listing.seller?.sellerType === "dealer";
+  const phoneVisible =
+    isDealer && contactable && Boolean(listing.seller?.phoneVisible);
   const sellerName = listing.seller?.name ?? "IExchange seller";
 
   const specs = [
@@ -247,18 +249,25 @@ export default async function ListingPage({ params }: { params: Params }) {
             status={listing.status}
           />
 
-          <ContactActions
-            listingId={listing.id}
-            phoneVisible={phoneVisible}
-            phoneMasked={listing.seller?.phoneMasked ?? null}
-            title={listing.title}
-            price={listing.price}
-            disabledReason={
-              contactable
-                ? undefined
-                : "Contact is unavailable for this listing."
-            }
-          />
+          {isDealer ? (
+            <ContactActions
+              listingId={listing.id}
+              phoneVisible={phoneVisible}
+              phoneMasked={listing.seller?.phoneMasked ?? null}
+              title={listing.title}
+              price={listing.price}
+              disabledReason={
+                contactable
+                  ? undefined
+                  : "Contact is unavailable for this listing."
+              }
+            />
+          ) : (
+            <p className="rounded-lg bg-surface px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+              This is an individual seller — message them in chat. Phone
+              numbers are shared inside the chat if you both agree.
+            </p>
+          )}
 
           <div className="border-t border-border/70 pt-7">
             <p className="text-[12px] text-muted-foreground">Seller</p>
@@ -269,8 +278,7 @@ export default async function ListingPage({ params }: { params: Params }) {
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-medium">{sellerName}</p>
                 <p className="text-[12px] text-muted-foreground">
-                  {listing.seller?.dealer ? "Dealer" : "Individual seller"}
-                  {listing.seller?.verifiedAt ? " · Verified" : ""}
+                  {isDealer ? "Dealer" : "Individual seller"}
                 </p>
               </div>
             </div>

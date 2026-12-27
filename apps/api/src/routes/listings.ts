@@ -88,15 +88,24 @@ function serializeImages(
     }));
 }
 
+type SellerTypeInfo = {
+  sellerType: "dealer" | "individual";
+  dealer: { slug: string; shopName: string } | null;
+};
+
 function serialize(
   c: Context<AppEnv>,
   row: typeof listings.$inferSelect,
   images: (typeof listingImages.$inferSelect)[],
   distanceKm?: number,
+  sellerInfo?: SellerTypeInfo,
 ): ListingResponse {
   return {
     id: row.id,
     sellerId: row.sellerId,
+    ...(sellerInfo
+      ? { sellerType: sellerInfo.sellerType, dealer: sellerInfo.dealer }
+      : {}),
     title: row.title,
     category: row.category,
     model: row.model,
@@ -158,6 +167,34 @@ async function canManageListing(
   sellerId: string,
 ): Promise<boolean> {
   return userId === sellerId || (await isAdmin(c, userId));
+}
+
+async function sellerInfoFor(
+  db: ReturnType<typeof getDb>,
+  sellerIds: string[],
+): Promise<Map<string, SellerTypeInfo>> {
+  const map = new Map<string, SellerTypeInfo>();
+  if (sellerIds.length === 0) return map;
+  const rows = await db
+    .select({
+      userId: dealers.userId,
+      slug: dealers.slug,
+      shopName: dealers.shopName,
+    })
+    .from(dealers)
+    .where(inArray(dealers.userId, sellerIds));
+  for (const row of rows) {
+    map.set(row.userId, {
+      sellerType: "dealer",
+      dealer: { slug: row.slug, shopName: row.shopName },
+    });
+  }
+  for (const sellerId of sellerIds) {
+    if (!map.has(sellerId)) {
+      map.set(sellerId, { sellerType: "individual", dealer: null });
+    }
+  }
+  return map;
 }
 
 async function loadImages(
@@ -323,6 +360,11 @@ listingsRoute.get("/", async (c) => {
       imagesByListing.set(image.listingId, list);
     }
 
+    const sellerInfo = await sellerInfoFor(
+      db,
+      [...new Set(pageRows.map(({ row }) => row.sellerId))],
+    );
+
     return c.json({
       items: pageRows.map(({ row, distance }) =>
         serialize(
@@ -330,6 +372,7 @@ listingsRoute.get("/", async (c) => {
           row,
           imagesByListing.get(row.id) ?? [],
           Math.round(distance * 10) / 10,
+          sellerInfo.get(row.sellerId),
         ),
       ),
       total,
@@ -369,10 +412,20 @@ listingsRoute.get("/", async (c) => {
   }
 
   const total = Number(countRow?.count ?? 0);
+  const sellerInfo = await sellerInfoFor(
+    db,
+    [...new Set(rows.map((row) => row.sellerId))],
+  );
 
   return c.json({
     items: rows.map((row) =>
-      serialize(c, row, imagesByListing.get(row.id) ?? []),
+      serialize(
+        c,
+        row,
+        imagesByListing.get(row.id) ?? [],
+        undefined,
+        sellerInfo.get(row.sellerId),
+      ),
     ),
     total,
     page: query.page,
@@ -427,15 +480,23 @@ listingsRoute.get("/:id", async (c) => {
     .where(eq(dealers.userId, row.sellerId))
     .limit(1);
 
-  const phoneVisible = Boolean(seller?.showPhone && seller.phone);
+  // Individual sellers are chat-only; only dealers expose a (masked) phone.
+  const sellerType: "dealer" | "individual" = dealer ? "dealer" : "individual";
+  const phoneVisible = Boolean(
+    dealer && seller?.showPhone && seller.phone,
+  );
 
   return c.json({
-    ...serialize(c, row, images),
+    ...serialize(c, row, images, undefined, {
+      sellerType,
+      dealer: dealer ?? null,
+    }),
     seller: seller
       ? {
           id: seller.id,
           name: seller.name,
           role: seller.role,
+          sellerType,
           phone: null,
           phoneVisible,
           phoneMasked:
@@ -864,6 +925,7 @@ listingsRoute.post("/:id/contact", async (c) => {
   const [listing] = await db
     .select({
       id: listings.id,
+      sellerId: listings.sellerId,
       status: listings.status,
       phone: users.phone,
       showPhone: users.showPhone,
@@ -879,6 +941,16 @@ listingsRoute.post("/:id/contact", async (c) => {
   }
   if (!listing.showPhone || !listing.phone) {
     return c.json({ error: "contact_unavailable" }, 409);
+  }
+
+  const [dealerRow] = await db
+    .select({ id: dealers.id })
+    .from(dealers)
+    .where(eq(dealers.userId, listing.sellerId))
+    .limit(1);
+  if (!dealerRow) {
+    // Individual sellers are chat-only (PRD decision #3).
+    return c.json({ error: "chat_only" }, 409);
   }
 
   const userId = await optionalUserId(c);

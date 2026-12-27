@@ -8,6 +8,8 @@ export type ListingImage = {
 export type Listing = {
   id: string;
   sellerId: string;
+  sellerType?: "dealer" | "individual";
+  dealer?: { slug: string; shopName: string } | null;
   title: string;
   category: string;
   model: string;
@@ -38,6 +40,7 @@ export type Seller = {
   phoneVisible: boolean;
   phoneMasked: string | null;
   role: string;
+  sellerType: "dealer" | "individual";
   verifiedAt: number | null;
   dealer: { slug: string; shopName: string } | null;
 };

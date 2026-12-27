@@ -62,12 +62,38 @@ export function PostForm() {
   const [draftId, setDraftId] = useState<string | null>(null);
   const [uploadedCount, setUploadedCount] = useState(0);
   const [form, setForm] = useState(INITIAL_FORM);
+  const [sellerKind, setSellerKind] = useState<"individual" | "dealer">(
+    "individual",
+  );
+  const [dealer, setDealer] = useState<{ slug: string; shopName: string } | null>(
+    null,
+  );
+  const [dealerForm, setDealerForm] = useState({
+    shopName: "",
+    area: "",
+    address: "",
+    phone: "",
+    gst: "",
+  });
 
   const photosRef = useRef<Photo[]>([]);
   photosRef.current = photos;
 
   useEffect(() => {
-    setToken(getToken());
+    const current = getToken();
+    setToken(current);
+    if (!current) return;
+    fetch(`${API_URL}/dealers/me`, {
+      headers: { authorization: `Bearer ${current}` },
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { dealer?: { slug: string; shopName: string } | null } | null) => {
+        if (data?.dealer) {
+          setDealer(data.dealer);
+          setSellerKind("dealer");
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   useEffect(
@@ -140,6 +166,39 @@ export function PostForm() {
     let uploaded = uploadedCount;
 
     try {
+      if (sellerKind === "dealer" && !dealer) {
+        if (dealerForm.shopName.trim().length < 2) {
+          throw new Error("Add your store name (at least 2 characters).");
+        }
+        setStage("creating");
+        const response = await fetch(`${API_URL}/dealers/register`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            shopName: dealerForm.shopName.trim(),
+            area: dealerForm.area.trim() || undefined,
+            address: dealerForm.address.trim() || undefined,
+            phone: dealerForm.phone.trim() || undefined,
+            gst: dealerForm.gst.trim() || undefined,
+          }),
+        });
+        const data = (await response.json().catch(() => ({}))) as {
+          dealer?: { slug: string; shopName: string };
+          error?: string;
+        };
+        if (!response.ok || !data.dealer) {
+          throw new Error(
+            data.error === "invalid_body"
+              ? "Check your store details and try again."
+              : "Could not register your store. Please try again.",
+          );
+        }
+        setDealer(data.dealer);
+      }
+
       if (!listingId) {
         setStage("creating");
         const response = await fetch(`${API_URL}/listings`, {
@@ -297,6 +356,151 @@ export function PostForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
+      <section className="space-y-4 rounded-[18px] bg-surface p-5 sm:p-6">
+        <div>
+          <h2 className="text-[17px] font-semibold">Listing as</h2>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            Buyers can see whether a listing is from an individual or a store.
+          </p>
+        </div>
+        {dealer ? (
+          <div className="rounded-[12px] border border-border/70 bg-background px-4 py-3">
+            <p className="text-[14px] font-medium">
+              Store listing · {dealer.shopName}
+            </p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">
+              Your listings appear under your storefront at{" "}
+              <Link
+                href={`/dealers/${dealer.slug}`}
+                className="font-medium text-brand hover:text-brand-hover"
+              >
+                /dealers/{dealer.slug}
+              </Link>
+              .
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    value: "individual" as const,
+                    title: "Individual",
+                    description:
+                      "Selling your own device. Buyers reach you through chat.",
+                  },
+                  {
+                    value: "dealer" as const,
+                    title: "Store / Dealer",
+                    description:
+                      "A shop or reseller. Gets a storefront and phone contact.",
+                  },
+                ]
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setSellerKind(option.value)}
+                  aria-pressed={sellerKind === option.value}
+                  className={`rounded-[12px] border px-4 py-3 text-left transition-colors ${
+                    sellerKind === option.value
+                      ? "border-foreground bg-background"
+                      : "border-border/70 bg-background/40 hover:bg-background"
+                  }`}
+                >
+                  <span className="block text-[14px] font-medium">
+                    {option.title}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">
+                    {option.description}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {sellerKind === "dealer" ? (
+              <div className="grid gap-3 rounded-[12px] border border-border/70 bg-background p-4 sm:grid-cols-2">
+                <label className="text-[13px] sm:col-span-2">
+                  <span className="font-medium">Store name *</span>
+                  <input
+                    value={dealerForm.shopName}
+                    onChange={(event) =>
+                      setDealerForm((current) => ({
+                        ...current,
+                        shopName: event.target.value,
+                      }))
+                    }
+                    placeholder="e.g. Mapple Indiranagar"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border/70 bg-background px-3 text-[14px] outline-none focus:border-brand/50"
+                  />
+                </label>
+                <label className="text-[13px]">
+                  <span className="font-medium">Area</span>
+                  <input
+                    value={dealerForm.area}
+                    onChange={(event) =>
+                      setDealerForm((current) => ({
+                        ...current,
+                        area: event.target.value,
+                      }))
+                    }
+                    placeholder="e.g. Indiranagar"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border/70 bg-background px-3 text-[14px] outline-none focus:border-brand/50"
+                  />
+                </label>
+                <label className="text-[13px]">
+                  <span className="font-medium">Phone</span>
+                  <input
+                    value={dealerForm.phone}
+                    onChange={(event) =>
+                      setDealerForm((current) => ({
+                        ...current,
+                        phone: event.target.value,
+                      }))
+                    }
+                    placeholder="+9198…"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border/70 bg-background px-3 text-[14px] outline-none focus:border-brand/50"
+                  />
+                </label>
+                <label className="text-[13px] sm:col-span-2">
+                  <span className="font-medium">Shop address</span>
+                  <input
+                    value={dealerForm.address}
+                    onChange={(event) =>
+                      setDealerForm((current) => ({
+                        ...current,
+                        address: event.target.value,
+                      }))
+                    }
+                    placeholder="Shop no, street"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border/70 bg-background px-3 text-[14px] outline-none focus:border-brand/50"
+                  />
+                </label>
+                <label className="text-[13px] sm:col-span-2">
+                  <span className="font-medium">
+                    GST / registration number{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (optional — speeds up verification)
+                    </span>
+                  </span>
+                  <input
+                    value={dealerForm.gst}
+                    onChange={(event) =>
+                      setDealerForm((current) => ({
+                        ...current,
+                        gst: event.target.value,
+                      }))
+                    }
+                    placeholder="29ABCDE1234F1Z5"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-border/70 bg-background px-3 text-[14px] outline-none focus:border-brand/50"
+                  />
+                </label>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+
       <section className="space-y-3 rounded-[18px] bg-surface p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-semibold">Photos</h2>

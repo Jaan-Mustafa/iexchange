@@ -29,6 +29,8 @@ export type ListingImageResponse = {
 export type ListingResponse = {
   id: string;
   sellerId: string;
+  sellerType?: "dealer" | "individual";
+  dealer?: { slug: string; shopName: string } | null;
   title: string;
   category: string;
   model: string;

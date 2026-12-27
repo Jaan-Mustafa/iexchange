@@ -1,0 +1,1 @@
+ALTER TABLE `dealers` ADD `gst` text;

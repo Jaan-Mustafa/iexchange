@@ -26,6 +26,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   contact_limit_reached:
     "You've reached today's limit for viewing contact details. Try again tomorrow.",
   listing_unavailable: "This listing is no longer available.",
+  chat_only: "This seller only accepts messages — use Message seller.",
 };
 
 export function ContactActions({

@@ -50,6 +50,17 @@ export function ListingCard({ listing }: { listing: Listing }) {
             </Badge>
           )}
         </div>
+        {listing.sellerType ? (
+          <span className="absolute right-3 top-3">
+            <Badge
+              variant={listing.sellerType === "dealer" ? "verified" : "outline"}
+            >
+              {listing.sellerType === "dealer"
+                ? (listing.dealer?.shopName ?? "Dealer")
+                : "Individual"}
+            </Badge>
+          </span>
+        ) : null}
       </div>
 
       <div className="mt-3">
