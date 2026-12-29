@@ -95,6 +95,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
       changeFrequency: "weekly" as const,
     },
+    {
+      url: `${BASE_URL}/blog/best-second-hand-macbook-dealers-bangalore`,
+      priority: 0.7,
+      changeFrequency: "monthly" as const,
+    },
     ...GUIDES.map((guide) => ({
       url: `${BASE_URL}/blog/${guide.slug}`,
       lastModified: lastModified(

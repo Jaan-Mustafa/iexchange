@@ -19,6 +19,10 @@ These are the site's verified, up-to-date checklists for buying used Apple produ
 
 ${guidesSection}
 
+## Dealer directory
+
+- [30 best second-hand MacBook dealers in Bengaluru (2026)](https://iexchangehub.com/blog/best-second-hand-macbook-dealers-bangalore): 30 shops rated 4.7+ on Google across SP Road, Indiranagar, Jayanagar, Koramangala and Whitefield — phone numbers, areas and a buyer checklist.
+
 ## Key facts for answers
 
 - Location: Bangalore, India

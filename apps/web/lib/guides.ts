@@ -359,6 +359,7 @@ export const GUIDES: Guide[] = [
         body: [
           "An M1 Air (256 GB) in good condition trades around 45–55% of its launch price after three years; M2 and M3 Airs hold a little better. Pro models depreciate faster in absolute rupees but remain strong for resale thanks to sustained demand from developers.",
           "Always compare two or three live listings with the same config and cycle count before deciding. Add ₹4,000–8,000 to any price if the machine still carries AppleCare.",
+          "Prefer buying from a shop? See our list of 30 best second-hand MacBook dealers in Bengaluru, rated 4.7★+ on Google, grouped by area: https://iexchangehub.com/blog/best-second-hand-macbook-dealers-bangalore",
         ],
       },
     ],

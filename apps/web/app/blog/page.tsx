@@ -79,6 +79,22 @@ export default function BlogPage() {
           </li>
         ))}
       </ul>
+
+      <div className="mt-10 rounded-[18px] border border-border/70 p-5">
+        <p className="dot-mono text-[12px] font-medium uppercase tracking-wide text-brand">
+          Dealer directory
+        </p>
+        <h2 className="grotesk mt-1 text-[17px] font-semibold leading-snug">
+          <Link href="/blog/best-second-hand-macbook-dealers-bangalore" className="transition-colors hover:text-brand">
+            30 best second-hand MacBook dealers in Bengaluru (2026)
+          </Link>
+        </h2>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">
+          Rated 4.7★+ on Google — grouped by area (SP Road, Indiranagar,
+          Jayanagar, Koramangala, Whitefield) with phone numbers and maps
+          links, plus the checks to run before you pay.
+        </p>
+      </div>
     </PageShell>
   );
 }
