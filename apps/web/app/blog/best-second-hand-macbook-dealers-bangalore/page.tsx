@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MapPin, Phone, Star } from "lucide-react";
+import { Globe, MapPin, Phone, Star } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { PageShell } from "@/components/page-shell";
 import { MACBOOK_DEALERS, telHref } from "@/lib/macbook-dealers";
@@ -45,6 +45,16 @@ const FAQ = [
   },
 ];
 
+function websiteLabel(url: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    if (host.includes("instagram.com")) return "Instagram";
+    return host;
+  } catch {
+    return "Website";
+  }
+}
+
 export default function MacbookDealersPage() {
   const total = MACBOOK_DEALERS.reduce(
     (sum, area) => sum + area.dealers.length,
@@ -84,7 +94,7 @@ export default function MacbookDealersPage() {
                 },
               }
             : {}),
-          url: dealer.mapsUrl,
+          url: dealer.website ?? dealer.mapsUrl,
         },
       })),
     ),
@@ -244,6 +254,17 @@ export default function MacbookDealersPage() {
                       <Phone className="h-3.5 w-3.5" />
                       {dealer.phone}
                     </a>
+                    {dealer.website ? (
+                      <a
+                        href={dealer.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      >
+                        <Globe className="h-3.5 w-3.5" />
+                        {websiteLabel(dealer.website)}
+                      </a>
+                    ) : null}
                     <a
                       href={dealer.mapsUrl}
                       target="_blank"

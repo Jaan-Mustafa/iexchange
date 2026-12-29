@@ -5,6 +5,7 @@ export type MacbookDealer = {
   speciality: string;
   address: string;
   phone: string;
+  website?: string;
   mapsUrl: string;
 };
 
@@ -26,6 +27,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Apple sales & service",
         address: "No 6, Asare, 2nd floor, 18th Main, 1st Cross Rd",
         phone: "079967 70143",
+        website: "http://www.applecarex.in/",
         mapsUrl: "https://www.google.com/maps/place/ApplecareX+%7C+Sales+and+Service",
       },
       {
@@ -42,6 +44,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Refurbished laptops & desktops",
         address: "869, 1st Stage, opposite Sumathi Nursing Home",
         phone: "084948 13444",
+        website: "https://lorentec.in/",
         mapsUrl: "https://www.google.com/maps/place/Lorentec",
       },
       {
@@ -50,6 +53,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used laptops",
         address: "165, 1st Floor, Sampige Rd, 9th Cross",
         phone: "088671 65553",
+        website: "https://www.laptopcircle.in/",
         mapsUrl: "https://www.google.com/maps/place/VENIRA+LAPTOP+CIRCLE",
       },
       {
@@ -58,6 +62,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "MacBook sales & service",
         address: "1st Floor, Karthika Plaza, 67, Sadar Patrappa Rd",
         phone: "063636 26256",
+        website: "https://nfc.dgtechsoln.com/mac-techzone/",
         mapsUrl: "https://www.google.com/maps/place/Mac+Techzone",
       },
     ],
@@ -106,6 +111,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "MacBook repair & sales",
         address: "27th Main Rd",
         phone: "099802 11855",
+        website: "https://agnisio.com/",
         mapsUrl: "https://www.google.com/maps/place/Agnisio",
       },
     ],
@@ -129,6 +135,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used/refurbished computers",
         address: "31/1, 15th Cross, 11th Main Rd",
         phone: "082770 02277",
+        website: "https://refurb-zone.com/",
         mapsUrl: "https://www.google.com/maps/place/Refurb-Zone",
       },
       {
@@ -137,6 +144,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used laptops & computers",
         address: "1702, 10th Main, 2nd Block, Srinivasa Nagar",
         phone: "095385 68586",
+        website: "https://www.instagram.com/techno_world_bng/",
         mapsUrl: "https://www.google.com/maps/place/Techno+World",
       },
       {
@@ -153,6 +161,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Refurbished laptop sales",
         address: "1st Floor, Industrial Estate, 785, 4th Main Rd",
         phone: "098860 06601",
+        website: "http://www.erefurb.in/",
         mapsUrl: "https://www.google.com/maps/place/E-Refurb+Technologies",
       },
     ],
@@ -168,6 +177,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used laptops",
         address: "Hermain Complex, 933, 16th Main Rd, near Udupi Garden",
         phone: "063520 60903",
+        website: "https://www.laptops24.in/",
         mapsUrl: "https://www.google.com/maps/place/Laptops24",
       },
       {
@@ -176,6 +186,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used laptops",
         address: "Basement, 78, 14th Main Rd",
         phone: "093535 07300",
+        website: "https://www.laptopex.com/second-hand-laptop-in-bangalore/",
         mapsUrl: "https://www.google.com/maps/place/LaptopEx",
       },
       {
@@ -184,6 +195,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used laptops",
         address: "21, Ejipura Main Rd, near 23rd Cross Rd",
         phone: "088619 28886",
+        website: "https://www.rgcomputers.in/",
         mapsUrl: "https://www.google.com/maps/place/RG+Computers",
       },
     ],
@@ -199,6 +211,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used laptops",
         address: "161, 4th Main Rd, Whitefield",
         phone: "090003 64622",
+        website: "https://laptoneservices.com/",
         mapsUrl: "https://www.google.com/maps/place/Laptone+Tech+Solutions",
       },
       {
@@ -207,6 +220,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Apple laptop store",
         address: "ITPL Main Rd, opposite Bharat Petrol Pump, Rajpalya",
         phone: "099000 03894",
+        website: "https://iforapple.in/",
         mapsUrl: "https://www.google.com/maps/place/i+for+Apple",
       },
       {
@@ -215,6 +229,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used gadgets & laptops",
         address: "11th Cross, ITPL Main Rd, above Laddoos",
         phone: "097420 57770",
+        website: "https://sellgadgets.in/",
         mapsUrl: "https://www.google.com/maps/place/NextGen+Gadgets",
       },
     ],
@@ -246,6 +261,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used computers",
         address: "10, 12th Cross, Shampura Main Rd, Malleshwaram",
         phone: "074110 82788",
+        website: "https://networkz.co.in/",
         mapsUrl: "https://www.google.com/maps/place/Networkz",
       },
       {
@@ -262,6 +278,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Refurbished MacBooks",
         address: "BNR Complex, opposite RBI Layout, JP Nagar",
         phone: "081473 84091",
+        website: "https://techcititechnologies.in/",
         mapsUrl: "https://www.google.com/maps/place/Refurbished+Macbooks",
       },
       {
@@ -270,6 +287,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Certified refurbished laptops",
         address: "Sri Vinayaka Complex, No 6, 1st A Main Rd, Rajajinagar",
         phone: "078929 61747",
+        website: "https://renewedstore.in/",
         mapsUrl: "https://www.google.com/maps/place/Renewed+Store+by+Aarna+Computers",
       },
       {
@@ -278,6 +296,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used / pre-owned laptops",
         address: "Bellandur",
         phone: "091106 15686",
+        website: "https://renewedlaptops.net/",
         mapsUrl: "https://www.google.com/maps/place/RG+Computers+Bellandur",
       },
       {
@@ -286,6 +305,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Buys & sells Apple devices",
         address: "BTM Layout",
         phone: "080754 17274",
+        website: "http://www.saharacart.in/",
         mapsUrl: "https://www.google.com/maps/place/Saharacart",
       },
       {
@@ -294,6 +314,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         speciality: "Used computers",
         address: "SLV Complex, BSF Reva Circle, Yelahanka",
         phone: "082962 78641",
+        website: "http://www.greengadgetsindia.com/",
         mapsUrl: "https://www.google.com/maps/place/GreenGadgets",
       },
     ],
