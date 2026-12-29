@@ -132,7 +132,7 @@ export function ReportListing({ listingId }: { listingId: string }) {
               <div className="mt-6 text-center">
                 <CheckCircle2 className="mx-auto h-9 w-9 text-success" />
                 <p className="mt-2 text-sm font-medium">
-                  Thanks — we’ll review this ad.
+                  Thanks, we’ll review this ad.
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   We may remove it or contact the seller if it breaks our rules.

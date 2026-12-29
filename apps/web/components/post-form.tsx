@@ -480,7 +480,7 @@ export function PostForm() {
                   <span className="font-medium">
                     GST / registration number{" "}
                     <span className="font-normal text-muted-foreground">
-                      (optional — speeds up verification)
+                      (optional, speeds up verification)
                     </span>
                   </span>
                   <input

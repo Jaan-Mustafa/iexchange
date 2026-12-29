@@ -26,7 +26,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   contact_limit_reached:
     "You've reached today's limit for viewing contact details. Try again tomorrow.",
   listing_unavailable: "This listing is no longer available.",
-  chat_only: "This seller only accepts messages — use Message seller.",
+  chat_only: "This seller only accepts messages, use Message seller.",
 };
 
 export function ContactActions({
@@ -194,7 +194,7 @@ export function ContactActions({
         </Button>
         {error && <p className="text-xs text-danger">{error}</p>}
         <p className="text-[12px] text-muted-foreground">
-          No account needed — the full number is revealed when you tap Chat or
+          No account needed, the full number is revealed when you tap Chat or
           Call.
         </p>
       </div>

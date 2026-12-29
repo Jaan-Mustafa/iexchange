@@ -264,7 +264,7 @@ export default async function ListingPage({ params }: { params: Params }) {
             />
           ) : (
             <p className="rounded-lg bg-surface px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
-              This is an individual seller — message them in chat. Phone
+              This is an individual seller, message them in chat. Phone
               numbers are shared inside the chat if you both agree.
             </p>
           )}

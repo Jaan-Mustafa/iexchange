@@ -31,7 +31,7 @@ export default async function HomePage() {
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/65">
               iPhones, MacBooks, iPads and more from people and dealers around
-              the city — with condition, battery health and lock status up
+              the city, with condition, battery health and lock status up
               front.
             </p>
 

@@ -28,7 +28,7 @@ export function TrustBanner() {
             className="max-w-xl"
           />
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
-            IExchange shows the details that decide a used Apple purchase — then
+            IExchange shows the details that decide a used Apple purchase, then
             puts you in touch with the seller so you can verify the device in
             person.
           </p>

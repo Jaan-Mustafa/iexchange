@@ -17,7 +17,7 @@ export default function AboutPage() {
         Activation Lock status, warranty and bill availability.
       </p>
       <p className="text-[15px] leading-relaxed text-muted-foreground">
-        Our goal is simple — make buying and selling a used iPhone or Mac feel
+        Our goal is simple, make buying and selling a used iPhone or Mac feel
         as safe as buying a new one. We start in Bangalore and expand only when
         the model is repeatable.
       </p>

@@ -11,12 +11,12 @@ const PATH = "/blog/best-second-hand-macbook-dealers-bangalore";
 export const metadata: Metadata = {
   title: "30 Best Second-Hand MacBook Dealers in Bengaluru (2026)",
   description:
-    "The 30 best places to buy a used or refurbished MacBook in Bengaluru — rated 4.7★+ on Google, grouped by area (SP Road, Indiranagar, Jayanagar, Koramangala, Whitefield) with phone numbers and a buyer checklist.",
+    "The 30 best places to buy a used or refurbished MacBook in Bengaluru, rated 4.7★+ on Google, grouped by area (SP Road, Indiranagar, Jayanagar, Koramangala, Whitefield) with phone numbers and a buyer checklist.",
   alternates: { canonical: PATH },
   openGraph: {
     title: "30 Best Second-Hand MacBook Dealers in Bengaluru (2026) · IExchangeHub",
     description:
-      "Rated 4.7★+ on Google: 30 verified shops for used and refurbished MacBooks across Bengaluru — SP Road to Whitefield, with phone numbers and maps links.",
+      "Rated 4.7★+ on Google: 30 verified shops for used and refurbished MacBooks across Bengaluru (SP Road to Whitefield) with phone numbers and maps links.",
     url: `${SITE_URL}${PATH}`,
     type: "article",
   },
@@ -33,7 +33,7 @@ const FAQ = [
   },
   {
     q: "Is it cheaper to buy a used MacBook from a shop or an individual?",
-    a: "Shops often price 10–25% above private sellers because they include checks, sometimes a short warranty and instant availability. Private sellers can be cheaper but you carry the verification yourself — always run the checks either way.",
+    a: "Shops often price 10–25% above private sellers because they include checks, sometimes a short warranty and instant availability. Private sellers can be cheaper but you carry the verification yourself, always run the checks either way.",
   },
   {
     q: "What is a fair price for a used MacBook in Bengaluru?",
@@ -41,7 +41,7 @@ const FAQ = [
   },
   {
     q: "Are refurbished MacBooks worth buying over new?",
-    a: "For an M1 or M2 Air, yes — the savings are large and macOS still receives updates for years. Insist on a parts/service check (and True Tone working) to confirm the screen and internals are original.",
+    a: "For an M1 or M2 Air, yes, the savings are large and macOS still receives updates for years. Insist on a parts/service check (and True Tone working) to confirm the screen and internals are original.",
   },
 ];
 
@@ -166,7 +166,7 @@ export default function MacbookDealersPage() {
         <p className="mt-5 max-w-2xl text-[17px] leading-relaxed">
           Looking for a reliable place to buy a used or refurbished MacBook in
           Bengaluru? We mapped Google ratings, reviews and speciality across 14
-          localities and picked the {total} shops rated 4.7★ and above — from
+          localities and picked the {total} shops rated 4.7★ and above, from
           the refurbishers of SP Road and Indiranagar to specialists in
           Jayanagar, Koramangala and Whitefield. Call ahead, then use the{" "}
           <Link
@@ -192,11 +192,11 @@ export default function MacbookDealersPage() {
               and laptops (repair + sales counters included)
             </li>
             <li>
-              No paid placements, no sponsored slots — ratings as listed on
+              No paid placements, no sponsored slots, ratings as listed on
               Google Maps on {updated}
             </li>
             <li>
-              Call each shop before travelling — stock changes daily. Not
+              Call each shop before travelling, stock changes daily. Not
               affiliated with any shop.
             </li>
           </ul>
@@ -266,35 +266,35 @@ export default function MacbookDealersPage() {
           </h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-muted-foreground">
             <li>
-              <strong className="text-foreground">Battery cycle count</strong> —
+              <strong className="text-foreground">Battery cycle count</strong>, 
               Terminal:{" "}
               <code className="dot-mono rounded bg-surface px-1.5 py-0.5 text-[12px] text-foreground">
                 system_profiler SPPowerDataType | grep -i cycle
               </code>{" "}
-              — under 300 is excellent, over 1000 means a new battery soon.
+, under 300 is excellent, over 1000 means a new battery soon.
             </li>
             <li>
               <strong className="text-foreground">
                 Parts &amp; Service History
               </strong>{" "}
-              — System Settings → General → About. No section = all original;
+, System Settings → General → About. No section = all original;
               &ldquo;Unknown Part&rdquo; = third-party part.
             </li>
             <li>
               <strong className="text-foreground">MDM / Remote Management</strong>{" "}
-              — an erase-and-setup test; a company login screen means walk
+, an erase-and-setup test; a company login screen means walk
               away. Terminal:{" "}
               <code className="dot-mono rounded bg-surface px-1.5 py-0.5 text-[12px] text-foreground">
                 sudo profiles status -type enrollment
               </code>
             </li>
             <li>
-              <strong className="text-foreground">Apple Diagnostics</strong> —
+              <strong className="text-foreground">Apple Diagnostics</strong>, 
               hold power → Options → ⌘D; pass code is <code>ADP000</code>.
             </li>
             <li>
               <strong className="text-foreground">Display originality</strong>{" "}
-              — True Tone visible in Displays and 120 Hz ProMotion on Pro
+, True Tone visible in Displays and 120 Hz ProMotion on Pro
               models.
             </li>
           </ol>
@@ -348,7 +348,7 @@ export default function MacbookDealersPage() {
               Run a MacBook store in Bangalore?
             </span>
             <span className="mt-0.5 block text-[13px] text-muted-foreground">
-              Get a free storefront and list your stock — post as a Dealer.
+              Get a free storefront and list your stock, post as a Dealer.
             </span>
           </span>
         </Link>

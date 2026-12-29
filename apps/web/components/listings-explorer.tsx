@@ -280,7 +280,7 @@ export function ListingsExplorer({
               {location
                 ? "Try a wider radius or a different category."
                 : emptyLabel
-                  ? "New listings are reviewed before they appear — check back soon, or list your device today."
+                  ? "New listings are reviewed before they appear, check back soon, or list your device today."
                   : "Try a different category or search term."}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">

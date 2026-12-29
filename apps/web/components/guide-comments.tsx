@@ -87,7 +87,7 @@ export function GuideComments({ slug }: { slug: string }) {
         if (response.status === 401) {
           setError("Sign in to join the discussion.");
         } else if (response.status === 429) {
-          setError("You are commenting too fast — wait a few seconds.");
+          setError("You are commenting too fast, wait a few seconds.");
         } else {
           setError(
             data?.error === "invalid_body"
@@ -214,7 +214,7 @@ export function GuideComments({ slug }: { slug: string }) {
                 >
                   Sign in
                 </Link>{" "}
-                to join the discussion — it keeps sellers and spammers out.
+                to join the discussion, it keeps sellers and spammers out.
               </p>
             )}
             {error ? (

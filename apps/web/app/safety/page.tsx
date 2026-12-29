@@ -15,7 +15,7 @@ const TIPS = [
   "Check battery health in Settings → Battery → Battery Health.",
   "Verify the serial number in Settings → General → About.",
   "Test the camera, speakers, charging port and Face ID.",
-  "Report suspicious listings — press the report link on the listing.",
+  "Report suspicious listings, press the report link on the listing.",
 ];
 
 export default function SafetyPage() {

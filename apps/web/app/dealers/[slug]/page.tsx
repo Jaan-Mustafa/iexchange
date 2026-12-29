@@ -21,7 +21,7 @@ export async function generateMetadata({
   return {
     title: data.dealer.shopName,
     alternates: { canonical: `/dealers/${data.dealer.slug}` },
-    description: `${data.dealer.shopName} — used Apple products in ${data.dealer.area ?? data.dealer.city}.`,
+    description: `${data.dealer.shopName}: used Apple products in ${data.dealer.area ?? data.dealer.city}.`,
   };
 }
 

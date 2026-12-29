@@ -98,7 +98,7 @@ export function MessageSellerButton({
       </Button>
       {!hasToken ? (
         <p className="text-[12px] text-muted-foreground">
-          No account needed — chat opens right away.
+          No account needed, chat opens right away.
         </p>
       ) : null}
       {error && <p className="text-[12px] text-danger">{error}</p>}

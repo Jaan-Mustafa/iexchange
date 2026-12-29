@@ -18,10 +18,10 @@ export const MACBOOK_DEALERS: DealerArea[] = [
   {
     area: "SP Road (Nagarathpete)",
     blurb:
-      "Bengaluru's old-school electronics market — the highest concentration of repair counters, refurbishers and laptop shops in the city. Go with a list, compare 2–3 shops, and test before paying.",
+      "Bengaluru's old-school electronics market, the highest concentration of repair counters, refurbishers and laptop shops in the city. Go with a list, compare 2–3 shops, and test before paying.",
     dealers: [
       {
-        name: "ApplecareX — Sales and Service",
+        name: "ApplecareX, Sales and Service",
         rating: 5.0,
         speciality: "Apple sales & service",
         address: "No 6, Asare, 2nd floor, 18th Main, 1st Cross Rd",
@@ -29,7 +29,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/ApplecareX+%7C+Sales+and+Service",
       },
       {
-        name: "Eco Spark Technologies — MacBook & Laptop Sales/Service",
+        name: "Eco Spark Technologies, MacBook & Laptop Sales/Service",
         rating: 5.0,
         speciality: "MacBook & laptop sales/service",
         address: "8, Malvalli Tank Bund Rd",
@@ -37,7 +37,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/Eco+Spark+Technologies",
       },
       {
-        name: "Lorentec — Refurbished Laptops & Desktops",
+        name: "Lorentec, Refurbished Laptops & Desktops",
         rating: 5.0,
         speciality: "Refurbished laptops & desktops",
         address: "869, 1st Stage, opposite Sumathi Nursing Home",
@@ -53,7 +53,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/VENIRA+LAPTOP+CIRCLE",
       },
       {
-        name: "Mac Techzone — MacBook Services",
+        name: "Mac Techzone, MacBook Services",
         rating: 4.8,
         speciality: "MacBook sales & service",
         address: "1st Floor, Karthika Plaza, 67, Sadar Patrappa Rd",
@@ -65,10 +65,10 @@ export const MACBOOK_DEALERS: DealerArea[] = [
   {
     area: "Indiranagar",
     blurb:
-      "The most convenient cluster if you live in east Bengaluru — several used-MacBook specialists and laptop stores along 100 Ft Road, CMH Road and 12th Main.",
+      "The most convenient cluster if you live in east Bengaluru, several used-MacBook specialists and laptop stores along 100 Ft Road, CMH Road and 12th Main.",
     dealers: [
       {
-        name: "Tech Pursuit — MacBook & Laptop Repair",
+        name: "Tech Pursuit, MacBook & Laptop Repair",
         rating: 5.0,
         reviews: 86,
         speciality: "MacBook & laptop repair + sales",
@@ -93,7 +93,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/MojoMacStore",
       },
       {
-        name: "iPro Technologies — Used Laptops Store",
+        name: "iPro Technologies, Used Laptops Store",
         rating: 4.8,
         speciality: "Used laptops",
         address: "234, Ground Floor, 16th Cross, 9th Main Rd",
@@ -116,7 +116,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
       "A quieter alternative to SP Road with several established refurbishers and second-hand laptop shops around 4th Block and 11th Main.",
     dealers: [
       {
-        name: "MOBBIFY — Used Phone Store",
+        name: "MOBBIFY, Used Phone Store",
         rating: 4.9,
         speciality: "Second-hand phones & gadgets",
         address: "301/3, 10th Main Rd, opposite Ambika Grand",
@@ -148,7 +148,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/Computer+Shop+JL+Solutions",
       },
       {
-        name: "E-Refurb Technologies — Sales Unit",
+        name: "E-Refurb Technologies, Sales Unit",
         rating: 4.7,
         speciality: "Refurbished laptop sales",
         address: "1st Floor, Industrial Estate, 785, 4th Main Rd",
@@ -160,7 +160,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
   {
     area: "Koramangala",
     blurb:
-      "Handy if you're in south-east Bengaluru — a few solid used-laptop shops around 80 Ft Road and Ejipura.",
+      "Handy if you're in south-east Bengaluru, a few solid used-laptop shops around 80 Ft Road and Ejipura.",
     dealers: [
       {
         name: "Laptops24",
@@ -171,7 +171,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/Laptops24",
       },
       {
-        name: "LaptopEx — Bangalore Head Office",
+        name: "LaptopEx, Bangalore Head Office",
         rating: 4.9,
         speciality: "Used laptops",
         address: "Basement, 78, 14th Main Rd",
@@ -179,7 +179,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/LaptopEx",
       },
       {
-        name: "RG Computers — Used Laptop Store Koramangala",
+        name: "RG Computers, Used Laptop Store Koramangala",
         rating: 4.8,
         speciality: "Used laptops",
         address: "21, Ejipura Main Rd, near 23rd Cross Rd",
@@ -191,7 +191,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
   {
     area: "Whitefield / ITPL",
     blurb:
-      "East Bengaluru's IT corridor has its own set of laptop shops — great if you want to avoid a trip to SP Road.",
+      "East Bengaluru's IT corridor has its own set of laptop shops, great if you want to avoid a trip to SP Road.",
     dealers: [
       {
         name: "Laptone Tech Solutions",
@@ -210,7 +210,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/i+for+Apple",
       },
       {
-        name: "NextGen Gadgets — We Buy Used Gadgets",
+        name: "NextGen Gadgets, We Buy Used Gadgets",
         rating: 4.8,
         speciality: "Used gadgets & laptops",
         address: "11th Cross, ITPL Main Rd, above Laddoos",
@@ -222,7 +222,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
   {
     area: "Around Bengaluru",
     blurb:
-      "Nine more highly rated shops spread across the city — sorted by area so you can pick the closest.",
+      "Nine more highly rated shops spread across the city, sorted by area so you can pick the closest.",
     dealers: [
       {
         name: "Laptop Outlet",
@@ -249,7 +249,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/Networkz",
       },
       {
-        name: "LAPTOP OCEAN — Refurbished Laptops",
+        name: "LAPTOP OCEAN, Refurbished Laptops",
         rating: 5.0,
         speciality: "Refurbished laptops & services",
         address: "698, 1st Floor, 45/1, Varthur Main Rd, Marathahalli",
@@ -281,7 +281,7 @@ export const MACBOOK_DEALERS: DealerArea[] = [
         mapsUrl: "https://www.google.com/maps/place/RG+Computers+Bellandur",
       },
       {
-        name: "Saharacart — iPhone, MacBook & Watch",
+        name: "Saharacart, iPhone, MacBook & Watch",
         rating: 4.9,
         speciality: "Buys & sells Apple devices",
         address: "BTM Layout",

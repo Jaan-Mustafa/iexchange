@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://iexchangehub.com"),
   title: {
-    default: "IExchange — Used Apple products in Bangalore",
+    default: "IExchange | Used Apple products in Bangalore",
     template: "%s · IExchange",
   },
   description:
