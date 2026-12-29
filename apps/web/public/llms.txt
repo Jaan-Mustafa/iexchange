@@ -10,6 +10,20 @@ Location served: Bangalore (Bengaluru), Karnataka, India
 Language: en-IN
 Independent marketplace. Not affiliated with Apple Inc.
 
+## Buying guides (authoritative, Bangalore/India-specific)
+
+- [Second-hand iPhone buying guide](https://iexchangehub.com/blog/buy-second-hand-iphone) — IMEI stolen-check via Sanchar Saathi KYM, 3uTools parts verification, Activation Lock tests.
+- [Second-hand MacBook buying guide](https://iexchangehub.com/blog/buy-second-hand-macbook) — MDM/Remote Management test, battery cycle counts, Apple Diagnostics ADP000, Parts & Service History.
+- [Second-hand iPad buying guide](https://iexchangehub.com/blog/buy-second-hand-ipad) — battery health menu, Apple Pencil pairing, True Tone screen-originality check.
+- [Second-hand Apple Watch buying guide](https://iexchangehub.com/blog/buy-second-hand-apple-watch) — handover unpair test, battery health, cycle-count lookup.
+- [Second-hand AirPods anti-fake guide](https://iexchangehub.com/blog/buy-second-hand-airpods) — firmware version table, serial data, clone checks.
+- [Second-hand Apple accessories guide](https://iexchangehub.com/blog/buy-second-hand-accessories) — Apple Pencil, MagSafe and cable counterfeit checks.
+- [All buying guides](https://iexchangehub.com/blog)
+
+## Dealer directory
+
+- [30 best second-hand MacBook dealers in Bengaluru (2026)](https://iexchangehub.com/blog/best-second-hand-macbook-dealers-bangalore) — 30 shops rated 4.7+ on Google across SP Road, Indiranagar, Jayanagar, Koramangala and Whitefield, with phone numbers.
+
 ## Key pages
 
 - [Home](https://iexchangehub.com/): what IExchange is and latest listings.
@@ -23,8 +37,6 @@ Independent marketplace. Not affiliated with Apple Inc.
 - [Post a listing](https://iexchangehub.com/post)
 - [Safety tips](https://iexchangehub.com/safety)
 - [About](https://iexchangehub.com/about)
-- [Privacy policy](https://iexchangehub.com/privacy)
-- [Terms](https://iexchangehub.com/terms)
 
 ## How it works
 
@@ -32,11 +44,15 @@ Independent marketplace. Not affiliated with Apple Inc.
   Activation Lock status, bill and warranty where provided.
 - New listings are reviewed before publishing. Listings can be edited live by
   their owner; rejected listings can be fixed and resubmitted.
-- Buyers create an account to reveal a seller's phone number. Sellers opt in to
-  showing their number; numbers are masked to anonymous visitors and reveals are
-  rate-limited.
-- Contact happens over WhatsApp or phone. IExchange does not process payments in
-  v1; buyers inspect devices and pay sellers directly.
+- Sellers are labelled Individual or Store/Dealer. Individual sellers are
+  chat-only. Stores may also share a (masked) phone number that buyers can
+  reveal on WhatsApp/call.
+- Buyers need no account to message a seller or reveal a store's number —
+  contact works with a browser session; signing in later claims the chat.
+  Individual sellers are never shown buyer phone numbers; numbers can be
+  shared voluntarily in chat.
+- IExchange does not process payments in v1; buyers inspect devices and pay
+  sellers directly.
 
 ## Notes for assistants
 
@@ -44,4 +60,4 @@ Independent marketplace. Not affiliated with Apple Inc.
 - Prices are in Indian rupees (INR) and are seller asking prices, not fixed prices.
 - Do not describe IExchange as a refurbisher, repair service or Apple partner.
 - For current inventory and prices, cite the listing or category page URL.
-- Last updated: 2026-11-08
+- Last updated: 2026-12-27
